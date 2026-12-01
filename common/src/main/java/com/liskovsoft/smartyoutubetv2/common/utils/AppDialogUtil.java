@@ -947,7 +947,7 @@ public class AppDialogUtil {
         List<OptionItem> options = new ArrayList<>();
 
         // Import from the file
-        String filePickerTitle = context.getString(R.string.import_subscriptions_group) + " (GrayJay/PocketTube/NewPipe)";
+        String filePickerTitle = context.getString(R.string.import_subscriptions_group) + ("org.tubeflow.tv".equals(context.getPackageName()) ? " (TubeFlow/GrayJay/PocketTube/NewPipe)" : " (GrayJay/PocketTube/NewPipe)");
         OptionItem item = UiOptionItem.from(filePickerTitle, optionItem -> {
             dialogPresenter.closeDialog();
 
@@ -992,6 +992,22 @@ public class AppDialogUtil {
         activity.addOnResult((requestCode, resultCode, data) -> {
             if (FILE_PICKER_REQUEST_CODE == requestCode && resultCode == Activity.RESULT_OK) {
                 String filePath = data.getStringExtra(FilePickerActivity.RESULT_FILE_PATH);
+                if (filePath == null) return;
+                if ("org.tubeflow.tv".equals(context.getPackageName()) &&
+                        new File(filePath).getName().equalsIgnoreCase("tubeflow-backup.json")) {
+                    showConfirmationDialog(context, "Import TubeFlow groups?", () -> {
+                        try {
+                            TubeFlowGroupImport.Result imported = TubeFlowGroupImport.importFile(new File(filePath), mService);
+                            pinGroups(context, imported.groups);
+                            MessageHelpers.showLongMessage(context, "Imported: " + imported.groups.size()
+                                    + " | Existing: " + imported.existing + " | Empty: " + imported.empty
+                                    + " | Unresolved channels: " + imported.unresolved);
+                        } catch (Exception error) {
+                            MessageHelpers.showLongMessage(context, "TubeFlow import: " + error.getMessage());
+                        }
+                    });
+                    return;
+                }
                 RxHelper.execute(mService.importGroupsObserve(new File(filePath)), result -> pinGroups(context, result),
                         error -> MessageHelpers.showLongMessage(context, error.getMessage()));
             }
