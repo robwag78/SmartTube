@@ -49,6 +49,13 @@ public class AppUpdatePresenter extends BasePresenter<Void> implements AppUpdate
     }
 
     public void start(boolean forceCheck) {
+        // TubeFlow test builds must not download upstream SmartTube updates.
+        if ("org.tubeflow.tv".equals(getContext().getPackageName())) {
+            if (forceCheck) {
+                MessageHelpers.showMessage(getContext(), "TubeFlow TV test build: updates via GitHub.");
+            }
+            return;
+        }
         mIsForceCheck = forceCheck;
 
         if (forceCheck) {
