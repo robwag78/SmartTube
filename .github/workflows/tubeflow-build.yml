@@ -34,6 +34,29 @@ jobs:
           mkdir -p dist
           cp "$APK" dist/TubeFlow-TV-0.1.0-test.apk
           (cd dist && sha256sum *.apk > SHA256SUMS.txt)
+      - name: Sign with persistent TubeFlow key if configured
+        env:
+          KEYSTORE_B64: ${{ secrets.TUBEFLOW_KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.TUBEFLOW_STORE_PASSWORD }}
+        run: |
+          set -eu
+          if [ -z "$KEYSTORE_B64" ] && [ -z "$STORE_PASSWORD" ]; then
+            echo "No persistent key configured; test artifact only."
+            exit 0
+          fi
+          test -n "$KEYSTORE_B64"
+          test -n "$STORE_PASSWORD"
+          umask 077
+          KEYSTORE=$(mktemp)
+          trap 'rm -f "$KEYSTORE"' EXIT
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$KEYSTORE"
+          AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -1)
+          APKSIGNER=$(dirname "$AAPT")/apksigner
+          "$APKSIGNER" sign --ks "$KEYSTORE" --ks-type PKCS12 --ks-key-alias tubeflow --ks-pass env:STORE_PASSWORD --key-pass env:STORE_PASSWORD --out dist/TubeFlow-TV-signed.apk dist/TubeFlow-TV-0.1.0-test.apk
+          "$APKSIGNER" verify --print-certs dist/TubeFlow-TV-signed.apk
+          "$AAPT" dump badging dist/TubeFlow-TV-signed.apk | grep -F "package: name='org.tubeflow.tv'"
+          rm dist/TubeFlow-TV-0.1.0-test.apk
+          (cd dist && sha256sum *.apk > SHA256SUMS.txt)
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: TubeFlow-TV-0.1.0-test
