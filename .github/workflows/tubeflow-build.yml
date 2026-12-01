@@ -1,0 +1,41 @@
+name: TubeFlow TV 0.1 test APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [tubeflow-0.1]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-java@be666c2fcd27ec809703dec50e508c2fdc7f6654
+        with:
+          java-version: '17'
+          distribution: temurin
+          cache: gradle
+      - name: Build test APK
+        run: |
+          chmod +x gradlew
+          ./gradlew :smarttubetv:assembleStstableDebug --stacktrace
+      - name: Verify package and signature
+        run: |
+          set -eu
+          APK=$(find smarttubetv/build/outputs/apk/ststable/debug -name '*_universal.apk' -print -quit)
+          test -n "$APK"
+          AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -1)
+          APKSIGNER=$(dirname "$AAPT")/apksigner
+          "$AAPT" dump badging "$APK" | grep -F "package: name='org.tubeflow.tv'"
+          "$APKSIGNER" verify --print-certs "$APK"
+          mkdir -p dist
+          cp "$APK" dist/TubeFlow-TV-0.1.0-test.apk
+          (cd dist && sha256sum *.apk > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: TubeFlow-TV-0.1.0-test
+          path: dist/
+          if-no-files-found: error
