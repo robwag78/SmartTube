@@ -991,10 +991,11 @@ public class AppDialogUtil {
         MotherActivity activity = (MotherActivity) context;
         activity.addOnResult((requestCode, resultCode, data) -> {
             if (FILE_PICKER_REQUEST_CODE == requestCode && resultCode == Activity.RESULT_OK) {
+                if (data == null) return;
                 String filePath = data.getStringExtra(FilePickerActivity.RESULT_FILE_PATH);
                 if (filePath == null) return;
                 if ("org.tubeflow.tv".equals(context.getPackageName()) &&
-                        new File(filePath).getName().equalsIgnoreCase("tubeflow-backup.json")) {
+                        new File(filePath).getName().toLowerCase(java.util.Locale.ROOT).matches("tubeflow-backup.*\\.json")) {
                     showConfirmationDialog(context, "Import TubeFlow groups?", () -> {
                         try {
                             TubeFlowGroupImport.Result imported = TubeFlowGroupImport.importFile(new File(filePath), mService);
