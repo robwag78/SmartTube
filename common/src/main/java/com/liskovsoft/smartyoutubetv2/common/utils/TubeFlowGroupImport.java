@@ -109,7 +109,9 @@ public final class TubeFlowGroupImport {
             }
         }
         // Existing groups are never replaced. Validate all source hierarchy before writing.
-        for (Group g : groups.values()) {
+        List<Group> ordered = new ArrayList<>(groups.values());
+        java.util.Collections.sort(ordered, (a, b) -> a.path.compareToIgnoreCase(b.path));
+        for (Group g : ordered) {
             if (service.findChannelGroupByTitle(g.path) != null) { result.existing++; continue; }
             if (g.channels.isEmpty()) { result.empty++; continue; }
             ItemGroup target = service.createChannelGroup(g.path, null, new ArrayList<>(g.channels.values()));
