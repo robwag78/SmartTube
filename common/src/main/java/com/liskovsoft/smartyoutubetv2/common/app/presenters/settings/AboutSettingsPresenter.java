@@ -44,6 +44,14 @@ public class AboutSettingsPresenter extends BasePresenter<Void> {
 
         String country = LocaleUtility.getCurrentLocale(getContext()).getCountry();
 
+        if ("org.tubeflow.tv".equals(getContext().getPackageName())) {
+            settingsPresenter.appendSingleButton(UiOptionItem.from("Feed Inspector", option -> {
+                settingsPresenter.closeDialog();
+                TubeFlowFeedInspector.start(getContext(), getContentService(), getSignInService().isSigned());
+            }));
+        }
+
+
         appendUpdateCheckButton(settingsPresenter);
 
         appendAutoUpdateSwitch(settingsPresenter);
