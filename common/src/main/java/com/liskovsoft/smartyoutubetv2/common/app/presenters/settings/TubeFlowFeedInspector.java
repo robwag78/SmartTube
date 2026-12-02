@@ -35,9 +35,8 @@ public final class TubeFlowFeedInspector {
     private TubeFlowFeedInspector() {}
 
     public static void start(Context context) {
-        YouTubeServiceManager serviceManager = YouTubeServiceManager.instance();
-        ContentService service = serviceManager.getContentService();
-        boolean signedIn = serviceManager.getSignInService().isSigned();
+        ContentService service = YouTubeServiceManager.instance().getContentService();
+        boolean signedIn = YouTubeServiceManager.instance().getSignInService().isSigned();
         if (!RUNNING.compareAndSet(false, true)) {
             MessageHelpers.showMessage(context, "Feed Inspector läuft bereits.");
             return;
