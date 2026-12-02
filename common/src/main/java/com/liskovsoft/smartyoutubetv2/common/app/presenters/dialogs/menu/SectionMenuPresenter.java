@@ -86,6 +86,20 @@ public class SectionMenuPresenter extends BaseMenuPresenter {
         MediaServiceManager.instance().authCheck(this::obtainPlaylistsAndShowDialogSigned, this::prepareAndShowDialogUnsigned);
     }
 
+    private void appendTubeFlowFavoriteButton() {
+        Context context = getContext();
+        BrowsePresenter browse = BrowsePresenter.instance(context);
+        Video video = mVideo;
+        if (!browse.isTubeFlowImportedGroup(video) || video.getTitle().contains(" / ")) {
+            return;
+        }
+        int title = browse.isTubeFlowFavorite(video) ? R.string.tubeflow_unfavorite : R.string.tubeflow_favorite;
+        mDialogPresenter.appendSingleButton(UiOptionItem.from(context.getString(title), option -> {
+            mDialogPresenter.closeDialog();
+            browse.toggleTubeFlowFavorite(video);
+        }));
+    }
+
     private void appendTubeFlowUnwatchedButton() {
         Context context = getContext();
         BrowsePresenter browse = BrowsePresenter.instance(context);
@@ -133,6 +147,7 @@ public class SectionMenuPresenter extends BaseMenuPresenter {
         appendReturnToBackgroundVideoButton();
         appendRefreshButton();
         appendUnpinVideoFromSidebarButton();
+        appendTubeFlowFavoriteButton();
         appendTubeFlowUnwatchedButton();
         appendRemoveTubeFlowGroupButton();
         appendUnpinSectionFromSidebarButton();
@@ -166,6 +181,7 @@ public class SectionMenuPresenter extends BaseMenuPresenter {
         appendReturnToBackgroundVideoButton();
         appendRefreshButton();
         appendUnpinVideoFromSidebarButton();
+        appendTubeFlowFavoriteButton();
         appendTubeFlowUnwatchedButton();
         appendRemoveTubeFlowGroupButton();
         appendUnpinSectionFromSidebarButton();

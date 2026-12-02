@@ -6,6 +6,7 @@ import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.os.Build.VERSION;
@@ -153,7 +154,13 @@ public class VideoCardPresenter extends LongClickPresenter {
         ComplexImageCardView cardView = (ComplexImageCardView) viewHolder.view;
         Context context = cardView.getContext();
 
-        cardView.setTitleText(video.getTitle());
+        String title = video.getTitle();
+        boolean groupCard = "org.tubeflow.tv".equals(context.getPackageName())
+                && video.channelGroupId != null && title != null && title.startsWith("TubeFlow: ");
+        if (groupCard) {
+            title = title.substring("TubeFlow: ".length()).replace(" / ", " › ");
+        }
+        cardView.setTitleText(title);
         cardView.setContentText(video.getSecondTitle());
         // Count progress that very close to zero. E.g. when user closed video immediately.
         cardView.setProgress(video.percentWatched > 0 && video.percentWatched < 1 ? 1 : Math.round(video.percentWatched));
@@ -181,7 +188,7 @@ public class VideoCardPresenter extends LongClickPresenter {
         Glide.with(context)
                 //.asBitmap() // disable animation (webp, gif)
                 .load(ClickbaitRemover.updateThumbnail(video, mThumbQuality))
-                //.placeholder(mDefaultCardImage)
+                .fallback(groupCard ? new ColorDrawable(0xFF245A53) : null)
                 .apply(ViewUtil.glideOptions())
                 // improve image compression on low end devices
                 .override(mWidth, mHeight)

@@ -9,7 +9,9 @@ import androidx.annotation.Nullable;
 
 import com.liskovsoft.mediaserviceinterfaces.oauth.Account;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
+import com.liskovsoft.mediaserviceinterfaces.data.ItemGroup;
 import com.liskovsoft.sharedutils.helpers.Helpers;
+import com.liskovsoft.sharedutils.helpers.MessageHelpers;
 import com.liskovsoft.sharedutils.locale.LocaleUtility;
 import com.liskovsoft.sharedutils.mylogger.Log;
 import com.liskovsoft.sharedutils.rx.RxHelper;
@@ -68,6 +70,10 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     private final Map<Integer, Callable<List<SettingsItem>>> mSettingsGridMapping;
     private final Map<Integer, Callable<List<Video>>> mLocalGridMappings;
     private final Map<Integer, BrowseSection> mSectionsMapping;
+    private static final int TUBEFLOW_GROUPS = -176523403;
+    private static final String TUBEFLOW_BACK = "tubeflow-groups-back";
+    private final List<Video> mTubeFlowTrail = new ArrayList<>();
+    private Video mTubeFlowFocus;
     private boolean mTubeFlowUnwatchedOnly;
     private final AppDataSourceManager mDataSourcePresenter;
     private final BrowseProcessorManager mBrowseProcessor;
@@ -258,17 +264,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         if (!isTubeFlow()) {
             return;
         }
-        List<BrowseSection> groups = new ArrayList<>();
-        for (BrowseSection section : mSections) {
-            if (section.getTubeFlowGroupDepth() >= 0 && section.isEnabled()) {
-                groups.add(section);
-            }
-        }
-        if (groups.isEmpty()) {
-            return;
-        }
-        mSections.removeAll(groups);
-        Collections.sort(groups, (left, right) -> left.getTitle().compareToIgnoreCase(right.getTitle()));
+        Helpers.removeIf(mSections, section -> section.getTubeFlowGroupDepth() >= 0);
         int index = 0;
         for (int i = 0; i < mSections.size(); i++) {
             if (mSections.get(i).getId() == MediaGroup.TYPE_HOME && mSections.get(i).isEnabled()) {
@@ -276,8 +272,135 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
                 break;
             }
         }
-        groups.get(0).setTubeFlowGroupHeading(true);
-        mSections.addAll(index, groups);
+        mSections.add(index, new BrowseSection(TUBEFLOW_GROUPS,
+                getContext().getString(R.string.tubeflow_groups_title), BrowseSection.TYPE_GRID, R.drawable.icon_channels));
+    }
+
+    private List<Video> getTubeFlowGroups(String parent) {
+        List<Video> result = new ArrayList<>();
+        String prefix = parent.isEmpty() ? "TubeFlow: " : parent + " / ";
+        List<Video> all = new ArrayList<>();
+        for (ItemGroup group : ChannelGroupServiceWrapper.instance(getContext()).getChannelGroups()) {
+            Video video = Video.from(group);
+            if (isTubeFlowImportedGroup(video)) {
+                all.add(video);
+            }
+        }
+        for (Video video : all) {
+            String title = video.getTitle();
+            if (!title.startsWith(prefix)) {
+                continue;
+            }
+            String child = title.substring(prefix.length());
+            int separator = child.indexOf(" / ");
+            if (separator < 0 || (parent.isEmpty() && !hasTubeFlowParent(title, all))) {
+                result.add(video);
+            }
+        }
+        Collections.sort(result, (left, right) -> left.getTitle().compareToIgnoreCase(right.getTitle()));
+        return result;
+    }
+
+    private boolean hasTubeFlowParent(String title, List<Video> groups) {
+        for (Video group : groups) {
+            if (title.startsWith(group.getTitle() + " / ")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private List<Video> getTubeFlowFavorites() {
+        List<Video> favorites = new ArrayList<>();
+        for (Video video : getTubeFlowGroups("")) {
+            if (isTubeFlowFavorite(video)) {
+                favorites.add(video);
+            }
+        }
+        return favorites;
+    }
+
+    public boolean isTubeFlowFavorite(Video video) {
+        return getContext().getSharedPreferences("tubeflow_favorites", 0)
+                .getBoolean(video.channelGroupId, true);
+    }
+
+    public void toggleTubeFlowFavorite(Video video) {
+        getContext().getSharedPreferences("tubeflow_favorites", 0).edit()
+                .putBoolean(video.channelGroupId, !isTubeFlowFavorite(video)).apply();
+        if (isHomeSection()) {
+            refresh(false);
+        }
+    }
+
+    private void updateTubeFlowGroups(BrowseSection section) {
+        Video current = mTubeFlowTrail.isEmpty() ? null : mTubeFlowTrail.get(mTubeFlowTrail.size() - 1);
+        List<Video> cards = getTubeFlowGroups(current == null ? "" : current.getTitle());
+        if (current != null) {
+            Video back = new Video();
+            back.title = getContext().getString(R.string.tubeflow_groups_back);
+            back.channelGroupId = TUBEFLOW_BACK;
+            cards.add(0, back);
+        }
+        VideoGroup group = VideoGroup.from(cards, section);
+        group.setAction(VideoGroup.ACTION_REPLACE);
+        group.setTitle(current == null ? section.getTitle() : getTubeFlowSectionTitle(current));
+        getView().updateSection(group);
+        if (mTubeFlowFocus != null) {
+            getView().selectSectionItem(mTubeFlowFocus);
+            mTubeFlowFocus = null;
+        }
+        getView().showProgressBar(false);
+        if (current == null && cards.isEmpty()) {
+            getView().showError(new ErrorFragmentData() {
+                @Override
+                public void onAction() {}
+
+                @Override
+                public String getMessage() {
+                    return getContext().getString(R.string.tubeflow_import_groups_hint);
+                }
+
+                @Override
+                public String getActionText() {
+                    return null;
+                }
+            });
+        } else if (current != null) {
+            getView().showProgressBar(true);
+            mActions.add(createPinnedGridAction(current).subscribe(mediaGroup -> {
+                if (getView() == null) {
+                    return;
+                }
+                getView().showProgressBar(false);
+                VideoGroup videos = VideoGroup.from(mediaGroup, section);
+                for (Video video : new ArrayList<>(videos.getVideos())) {
+                    if (mTubeFlowUnwatchedOnly && video.percentWatched >= 90) {
+                        videos.remove(video);
+                    }
+                }
+                getView().updateSection(videos);
+                mBrowseProcessor.process(videos);
+            }, error -> {
+                if (getView() != null) {
+                    getView().showProgressBar(false);
+                    MessageHelpers.showMessage(getContext(), R.string.tubeflow_group_load_failed);
+                }
+            }, () -> {
+                if (getView() != null) {
+                    getView().showProgressBar(false);
+                }
+            }));
+        }
+    }
+
+    public boolean backFromTubeFlowGroup() {
+        if (!isSection(TUBEFLOW_GROUPS) || mTubeFlowTrail.isEmpty() || getView() == null) {
+            return false;
+        }
+        mTubeFlowFocus = mTubeFlowTrail.remove(mTubeFlowTrail.size() - 1);
+        updateCurrentSection();
+        return true;
     }
 
     private boolean isTubeFlow() {
@@ -467,6 +590,23 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
             return;
         }
 
+        if (isTubeFlow() && TUBEFLOW_BACK.equals(item.channelGroupId)) {
+            backFromTubeFlowGroup();
+            return;
+        }
+
+        if (getView() != null && isTubeFlowImportedGroup(item)) {
+            if (isSection(TUBEFLOW_GROUPS)) {
+                mTubeFlowTrail.add(item);
+                updateCurrentSection();
+            } else {
+                mTubeFlowTrail.clear();
+                mTubeFlowTrail.add(item);
+                getView().selectSection(findSectionIndex(TUBEFLOW_GROUPS), true);
+            }
+            return;
+        }
+
         // Check that channels new look enabled and we're on the first columnAdd commentMore actions
         if (belongsToChannelUploadsMultiGrid(item)) {
             if (getMainUIData().isUploadsAutoLoadEnabled()) {
@@ -482,6 +622,15 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     @Override
     public void onVideoItemLongClicked(Video item) {
         if (getContext() == null) {
+            return;
+        }
+
+        if (isTubeFlow() && TUBEFLOW_BACK.equals(item.channelGroupId)) {
+            return;
+        }
+        if (isTubeFlowImportedGroup(item)) {
+            BrowseSection groupSection = createPinnedSection(item);
+            SectionMenuPresenter.instance(getContext()).showMenu(groupSection);
             return;
         }
 
@@ -524,6 +673,10 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
     @Override
     public void onSectionFocused(int sectionId) {
+        if (sectionId != TUBEFLOW_GROUPS) {
+            mTubeFlowTrail.clear();
+            mTubeFlowFocus = null;
+        }
         saveSelectedItems(); // save previous state
         mCurrentSection = findSectionById(sectionId);
         mCurrentVideo = null; // fast scroll through the sections (fix empty selected item)
@@ -685,6 +838,10 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     }
 
     private void updateSection(BrowseSection section) {
+        if (section.getId() == TUBEFLOW_GROUPS) {
+            updateTubeFlowGroups(section);
+            return;
+        }
         switch (section.getType()) {
             case BrowseSection.TYPE_GRID:
             case BrowseSection.TYPE_SHORTS_GRID:
@@ -770,6 +927,15 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         }
 
         AtomicInteger groupIndex = new AtomicInteger(-1);
+        if (isTubeFlow() && section.getId() == MediaGroup.TYPE_HOME) {
+            List<Video> favorites = getTubeFlowFavorites();
+            if (!favorites.isEmpty()) {
+                VideoGroup favoriteRow = VideoGroup.from(favorites, section, groupIndex.incrementAndGet());
+                favoriteRow.setId(TUBEFLOW_GROUPS);
+                favoriteRow.setTitle(getContext().getString(R.string.tubeflow_favorites_title));
+                getView().updateSection(favoriteRow);
+            }
+        }
 
         Disposable updateAction = groups
                 .subscribe(
