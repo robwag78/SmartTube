@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tubeflow_remove_group">Lokale TubeFlow-Gruppe löschen</string>
+    <string name="tubeflow_confirm_remove_group">Die lokale Gruppe „%1$s“ löschen?</string>
+    <string name="tubeflow_show_unwatched">Nur ungesehene Videos anzeigen</string>
+    <string name="tubeflow_show_all_videos">Alle Videos anzeigen</string>
+    <string name="tubeflow_no_unwatched_videos">In dieser Gruppe sind keine ungesehenen Videos.</string>
+</resources>

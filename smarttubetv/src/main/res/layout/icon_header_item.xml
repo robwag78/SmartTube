@@ -11,18 +11,35 @@
         android:layout_height="32dp"
         android:contentDescription="@string/header_icon" />
 
-    <com.liskovsoft.smartyoutubetv2.tv.ui.widgets.marqueetextviewcompat.HeaderMarqueeTextViewCompat
-        android:id="@+id/header_label"
+    <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="3dp"
-        android:layout_marginStart="10dp"
+        android:orientation="vertical">
 
-        android:singleLine="true"
-        android:maxWidth="150sp"
-        android:marqueeRepeatLimit="marquee_forever"
-        android:ellipsize="marquee"
-        android:scrollHorizontally="true"
+        <TextView
+            android:id="@+id/tubeflow_group_heading"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:text="@string/tubeflow_my_groups"
+            android:textColor="#64F3D8"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
 
-        style="@style/TextAppearance.Leanback.Header"/>
+        <com.liskovsoft.smartyoutubetv2.tv.ui.widgets.marqueetextviewcompat.HeaderMarqueeTextViewCompat
+            android:id="@+id/header_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="3dp"
+            android:layout_marginStart="10dp"
+
+            android:singleLine="true"
+            android:maxWidth="150sp"
+            android:marqueeRepeatLimit="marquee_forever"
+            android:ellipsize="marquee"
+            android:scrollHorizontally="true"
+
+            style="@style/TextAppearance.Leanback.Header"/>
+    </LinearLayout>
 </androidx.leanback.widget.NonOverlappingLinearLayout>

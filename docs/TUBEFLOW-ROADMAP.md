@@ -22,6 +22,22 @@ TubeFlow TV ist der Android-TV-Fork von SmartTube für die Fernbedienung. Firefo
 2. In der lokalen Codex-Sitzung das aktuelle erfolgreiche Artefakt nach Commit auswählen, APK und mitgelieferte SHA-256-Datei vergleichen, Paket und Zertifikat mit Android Build Tools prüfen. `adb devices -l` erneut ausführen und den Google TV Streamer eindeutig auswählen. Für einen lokalen Quell-Build JDK 17, Android SDK und rekursive Submodule bereitstellen.
 3. Erst nach ausdrücklicher Zustimmung installieren. Bei Signaturkonflikten anhalten. SmartTube samt Daten erhalten. Anschließend TubeFlow starten und Startbild, Fernbedienungsfokus, Wiedergabe sowie Import mit Testdaten prüfen. Einen Screenshot des Ergebnisses in der lokalen Sitzung erfassen.
 
+## Nächstes gebündeltes TV-Update
+
+Ziel ist eine klar erkennbare, ruhige TV-Oberfläche mit direktem Zugriff auf importierte Gruppen und gut lesbarer Versionsanzeige. Die vorhandene Navigation mit der Fernbedienung bleibt die Grundlage.
+
+| Bereich | Änderung | Abnahme am Google TV Streamer |
+| --- | --- | --- |
+| Gruppen | Bereich „Meine Gruppen“ direkt unter „Start“. Haupt- und Untergruppen zusammen anzeigen und Untergruppen sichtbar einrücken. Gleichnamige Untergruppen über ihre Eltern unterscheidbar halten. | Bestehende Testgruppen nach dem Update oben finden. Beide Ebenen öffnen und prüfen, ob der Fokus beim Zurückgehen sinnvoll landet. Ohne Gruppen bleibt die Navigation übersichtlich. |
+| Startansicht | Dunkle Oberfläche, klarere Schrift, mehr Abstand zwischen Kacheln und Türkis als Akzent. Fokus mit gut sichtbarem Rahmen und nur leichter Vergrößerung. | Aus Sofadistanz lesen, mehrere Reihen hoch und runter navigieren und Menüs öffnen. Auswahl muss jederzeit erkennbar sein. Ein Video starten und mit „Zurück“ zur vorherigen Kachel wechseln. |
+| Version | Installierte Versionsnummer oben rechts neben dem TubeFlow-Logo anzeigen. Den Wert aus der installierten App beziehen. | Nach dem Update stimmt die Anzeige mit der installierten Version überein. Logo und Version passen neben die Uhr. |
+| Laden und Scrollen | Beim Kaltstart einen sichtbaren Ladezustand prüfen. Scrollen auf dem Streamer vor und nach den UI-Änderungen vergleichen. | Abgemeldet kalt starten und Zeit bis zur ersten gefüllten Videoreihe notieren. Beim schnellen Navigieren Fokus und Ruckler beobachten. |
+| Import und Update | Bestehenden lokalen Import als Regression prüfen. Einstellungen und bereits importierte Gruppen beim Update mit demselben Schlüssel übernehmen. | Vorab den echten Chrome-Export auf 0.1.3 importieren und das Ergebnis festhalten. Nach dem Update die Gruppen öffnen, denselben Export erneut importieren und auf Duplikate prüfen. App neu starten und Gruppen erneut prüfen. |
+| Gruppen aufräumen | Eine einzelne lokale TubeFlow-Gruppe über langes OK und Bestätigung löschen. | Eine Testgruppe löschen und prüfen, dass andere Gruppen erhalten bleiben. Die Testdatei erneut importieren und die gelöschte Gruppe wiederfinden. |
+| Ungesehene Videos | In importierten Gruppen über langes OK zwischen allen und ungesehenen Videos wechseln. Die Einstellung gilt für die laufende App-Sitzung. | Ein Video weitgehend ansehen, den Filter einschalten und prüfen, ob es ausgeblendet wird. Mit „Alle Videos anzeigen“ wieder einblenden. Bei einer leeren Filteransicht die Aktion zum Zurücksetzen prüfen. |
+
+Deck-Sortierung nach Verlauf, Ungelesen-Zähler, Gem Finder und Drive-Sync bleiben eigene Folgearbeiten. Änderungen für den TV-Test zusammenfassen, den Build prüfen und die signierte Version nach ausdrücklicher Zustimmung einmal installieren.
+
 ## Gruppenimport und erste TV-Funktionen
 
 1. Exporte aus Firefox und Chrome anhand realer Beispieldateien prüfen. Der Browser-Port dokumentiert `tubeflow-gruppen.json` mit `tubeflow-groups-v1` gegenüber dem für TV dokumentierten `tubeflow-backup*.json`-Routing. Dateiname, Schema und Importpfad am aktuellen Code abgleichen und die Lücke schließen. Kanonische Kanal-IDs, Handles, leere Gruppen, Zyklen, wiederholte Imports sowie Mitgliedschaften über mehrere Ebenen prüfen. Bestehende Einstellungen und Originalexporte erhalten.

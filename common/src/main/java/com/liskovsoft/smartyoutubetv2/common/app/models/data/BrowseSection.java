@@ -14,6 +14,8 @@ public class BrowseSection {
     private static final int MAX_TITLE_LENGTH_CHARS = 30;
     private final int mId;
     private String mTitle;
+    private int mTubeFlowGroupDepth = -1;
+    private boolean mTubeFlowGroupHeading;
     private final int mResId;
     private final String mIconUrl;
     private final boolean mIsAuthOnly;
@@ -93,6 +95,22 @@ public class BrowseSection {
 
     public boolean isEnabled() {
         return mEnabled;
+    }
+
+    public void setTubeFlowGroupDepth(int depth) {
+        mTubeFlowGroupDepth = depth;
+    }
+
+    public int getTubeFlowGroupDepth() {
+        return mTubeFlowGroupDepth;
+    }
+
+    public void setTubeFlowGroupHeading(boolean heading) {
+        mTubeFlowGroupHeading = heading;
+    }
+
+    public boolean hasTubeFlowGroupHeading() {
+        return mTubeFlowGroupHeading;
     }
 
     public Object getData() {

@@ -2,6 +2,7 @@ package com.liskovsoft.smartyoutubetv2.tv.ui.widgets.browse;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
@@ -60,6 +61,7 @@ public class NavigateTitleView extends TitleView implements OnDataChange, Accoun
     private int mBrandingVisibility = View.INVISIBLE;
     private DateTimeView mGlobalClock;
     private DateTimeView mGlobalDate;
+    private TextView mTubeFlowVersion;
     private SearchOrbView mSearchOrbView;
     private boolean mInitDone;
     private int mFlags = FULL_VIEW_VISIBLE;
@@ -172,6 +174,10 @@ public class NavigateTitleView extends TitleView implements OnDataChange, Accoun
         if (mIsGlobalClockEnabled) {
             mGlobalDate.setVisibility(mBrandingVisibility);
         }
+
+        if (mTubeFlowVersion != null && mTubeFlowVersion.length() > 0) {
+            mTubeFlowVersion.setVisibility(mBrandingVisibility);
+        }
     }
 
     private void init() {
@@ -219,6 +225,18 @@ public class NavigateTitleView extends TitleView implements OnDataChange, Accoun
         mGlobalDate = findViewById(R.id.global_date);
         mGlobalDate.showTime(false);
         mGlobalDate.showDate(true);
+
+        if ("org.tubeflow.tv".equals(getContext().getPackageName())) {
+            mTubeFlowVersion = findViewById(R.id.tubeflow_version);
+            if (mTubeFlowVersion != null) {
+                try {
+                    String version = getContext().getPackageManager().getPackageInfo(getContext().getPackageName(), 0).versionName;
+                    mTubeFlowVersion.setText(getResources().getString(R.string.tubeflow_version_format, version));
+                } catch (PackageManager.NameNotFoundException ignored) {
+                    // Leave version hidden if package information is unavailable.
+                }
+            }
+        }
 
         updateButtonsVisibility();
     }

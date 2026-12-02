@@ -4,9 +4,12 @@ import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
@@ -95,6 +98,20 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         View root = super.onCreateView(inflater, container, savedInstanceState);
 
         mProgressBarManager.setRootView((ViewGroup) root);
+        if ("org.tubeflow.tv".equals(root.getContext().getPackageName()) && root instanceof FrameLayout) {
+            root.setBackgroundColor(0xFF0D1113);
+            TextView loading = new TextView(root.getContext());
+            loading.setText(R.string.tubeflow_loading_videos);
+            loading.setTextSize(17);
+            loading.setTextColor(0xFFE6EEEF);
+            loading.setBackgroundColor(0xFF183338);
+            int padding = Math.round(14 * root.getResources().getDisplayMetrics().density);
+            loading.setPadding(padding, padding, padding, padding);
+            FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
+            ((FrameLayout) root).addView(loading, params);
+            mProgressBarManager.setProgressBarView(loading);
+        }
 
         return root;
     }
@@ -197,10 +214,11 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         //setTitle(getString(R.string.browse_title));
 
         // Set fastLane (or headers) background color
-        setBrandColor(ContextCompat.getColor(getContext(), brandColorRes));
+        boolean tubeFlow = "org.tubeflow.tv".equals(getContext().getPackageName());
+        setBrandColor(tubeFlow ? 0xFF152327 : ContextCompat.getColor(getContext(), brandColorRes));
 
         // Set search icon color.
-        setSearchAffordanceColor(ContextCompat.getColor(getContext(), brandAccentColorRes));
+        setSearchAffordanceColor(tubeFlow ? 0xFF176B60 : ContextCompat.getColor(getContext(), brandAccentColorRes));
 
         setHeaderPresenterSelector(new PresenterSelector() {
             private final Map<Integer, Presenter> mPresenterMap = new HashMap<>();

@@ -68,6 +68,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     private final Map<Integer, Callable<List<SettingsItem>>> mSettingsGridMapping;
     private final Map<Integer, Callable<List<Video>>> mLocalGridMappings;
     private final Map<Integer, BrowseSection> mSectionsMapping;
+    private boolean mTubeFlowUnwatchedOnly;
     private final AppDataSourceManager mDataSourcePresenter;
     private final BrowseProcessorManager mBrowseProcessor;
     private final List<Disposable> mActions;
@@ -250,6 +251,37 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
                 }
             }
         }
+        arrangeTubeFlowGroups();
+    }
+
+    private void arrangeTubeFlowGroups() {
+        if (!isTubeFlow()) {
+            return;
+        }
+        List<BrowseSection> groups = new ArrayList<>();
+        for (BrowseSection section : mSections) {
+            if (section.getTubeFlowGroupDepth() >= 0 && section.isEnabled()) {
+                groups.add(section);
+            }
+        }
+        if (groups.isEmpty()) {
+            return;
+        }
+        mSections.removeAll(groups);
+        Collections.sort(groups, (left, right) -> left.getTitle().compareToIgnoreCase(right.getTitle()));
+        int index = 0;
+        for (int i = 0; i < mSections.size(); i++) {
+            if (mSections.get(i).getId() == MediaGroup.TYPE_HOME && mSections.get(i).isEnabled()) {
+                index = i + 1;
+                break;
+            }
+        }
+        groups.get(0).setTubeFlowGroupHeading(true);
+        mSections.addAll(index, groups);
+    }
+
+    private boolean isTubeFlow() {
+        return "org.tubeflow.tv".equals(getContext().getPackageName());
     }
 
     private void initPinnedCallbacks() {
@@ -567,6 +599,10 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         }
 
         int idx = getSidebarService().addPinnedItem(item);
+        if (isTubeFlow()) {
+            updateSections();
+            return;
+        }
 
         createPinnedMapping(item);
 
@@ -601,6 +637,10 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     public void unpinItem(Video item) {
         getSidebarService().removePinnedItem(item);
         getGeneralData().removeSelectedItem(item.getId());
+        if (isTubeFlow()) {
+            updateSections();
+            return;
+        }
 
         BrowseSection section = null;
 
@@ -750,6 +790,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
                                     videoGroup.setTitle(getContext().getString(R.string.suggestions));
                                 }
 
+                                filterWatchedTubeFlowVideos(videoGroup, section);
                                 getView().updateSection(videoGroup);
                                 mBrowseProcessor.process(videoGroup);
 
@@ -801,6 +842,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
                             VideoGroup videoGroup = VideoGroup.from(baseGroup, mediaGroup);
                             appendLocalHistory(videoGroup);
+                            filterWatchedTubeFlowVideos(videoGroup, section);
                             getView().updateSection(videoGroup);
                             mBrowseProcessor.process(videoGroup);
 
@@ -859,6 +901,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
                             getView().showProgressBar(false);
 
                             VideoGroup videoGroup = VideoGroup.from(group, continueGroup);
+                            filterWatchedTubeFlowVideos(videoGroup, getCurrentSection());
                             getView().updateSection(videoGroup);
                             mBrowseProcessor.process(videoGroup);
 
@@ -1173,14 +1216,44 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     }
 
     private BrowseSection createPinnedSection(Video item) {
-        return new BrowseSection(
+        BrowseSection section = new BrowseSection(
                 item.getId(), getTubeFlowSectionTitle(item), enableRows(item) ? BrowseSection.TYPE_ROW : BrowseSection.TYPE_GRID, R.drawable.icon_pin, item.getCardImageUrl(), false, item);
+        if (isTubeFlowImportedGroup(item)) {
+            section.setTubeFlowGroupDepth(item.getTitle().split(" / ", -1).length - 1);
+        }
+        return section;
+    }
+
+    public boolean isTubeFlowImportedGroup(Video item) {
+        return isTubeFlow() && item != null && item.channelGroupId != null
+                && item.getTitle() != null && item.getTitle().startsWith("TubeFlow: ");
+    }
+
+    public boolean isTubeFlowUnwatchedOnly() {
+        return mTubeFlowUnwatchedOnly;
+    }
+
+    public void toggleTubeFlowUnwatchedOnly() {
+        mTubeFlowUnwatchedOnly = !mTubeFlowUnwatchedOnly;
+        refresh(false);
+    }
+
+    private void filterWatchedTubeFlowVideos(VideoGroup group, BrowseSection section) {
+        if (!mTubeFlowUnwatchedOnly || section == null || section.getTubeFlowGroupDepth() < 0 || group.isEmpty()) {
+            return;
+        }
+
+        List<Video> videos = new ArrayList<>(group.getVideos());
+        for (Video video : videos) {
+            if (video.percentWatched >= 90) {
+                group.remove(video);
+            }
+        }
     }
 
     private String getTubeFlowSectionTitle(Video item) {
         String title = item.getTitle();
-        if (!"org.tubeflow.tv".equals(getContext().getPackageName()) ||
-                item.channelGroupId == null || title == null || !title.startsWith("TubeFlow: ")) {
+        if (!isTubeFlowImportedGroup(item)) {
             return title;
         }
         // Keep the full path visible: identical child names can belong to different parents.
@@ -1197,6 +1270,27 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         }
 
         getView().showProgressBar(false);
+
+        if (error == null && getView().isEmpty() && mTubeFlowUnwatchedOnly
+                && mCurrentSection != null && mCurrentSection.getTubeFlowGroupDepth() >= 0) {
+            getView().showError(new ErrorFragmentData() {
+                @Override
+                public void onAction() {
+                    toggleTubeFlowUnwatchedOnly();
+                }
+
+                @Override
+                public String getMessage() {
+                    return getContext().getString(R.string.tubeflow_no_unwatched_videos);
+                }
+
+                @Override
+                public String getActionText() {
+                    return getContext().getString(R.string.tubeflow_show_all_videos);
+                }
+            });
+            return;
+        }
 
         if (getView().isEmpty() || error != null) {
             ErrorFragmentData errorFragmentData;

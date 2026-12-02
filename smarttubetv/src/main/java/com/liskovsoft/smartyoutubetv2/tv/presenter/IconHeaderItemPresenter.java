@@ -21,7 +21,9 @@ import com.bumptech.glide.load.engine.GlideException;
 import com.bumptech.glide.request.RequestListener;
 import com.bumptech.glide.request.target.Target;
 import com.liskovsoft.sharedutils.mylogger.Log;
+import com.liskovsoft.smartyoutubetv2.common.app.models.data.BrowseSection;
 import com.liskovsoft.smartyoutubetv2.tv.R;
+import com.liskovsoft.smartyoutubetv2.tv.ui.browse.SectionHeaderItem;
 import com.liskovsoft.smartyoutubetv2.tv.util.ViewUtil;
 
 public class IconHeaderItemPresenter extends RowHeaderPresenter {
@@ -62,6 +64,12 @@ public class IconHeaderItemPresenter extends RowHeaderPresenter {
 
         View rootView = viewHolder.view;
         rootView.setFocusable(true);
+        BrowseSection section = headerItem instanceof SectionHeaderItem ? ((SectionHeaderItem) headerItem).getSection() : null;
+        View heading = rootView.findViewById(R.id.tubeflow_group_heading);
+        heading.setVisibility(section != null && section.hasTubeFlowGroupHeading() ? View.VISIBLE : View.GONE);
+        int depth = section != null ? Math.max(0, Math.min(3, section.getTubeFlowGroupDepth())) : 0;
+        float density = rootView.getResources().getDisplayMetrics().density;
+        rootView.setPaddingRelative(Math.round(depth * 10 * density), 0, 0, 0);
 
         ImageView iconView = rootView.findViewById(R.id.header_icon);
         if (iconView != null) {

@@ -3,7 +3,11 @@ package com.liskovsoft.smartyoutubetv2.tv.presenter;
 import android.app.Activity;
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.StateListDrawable;
 import android.os.Build.VERSION;
 import android.util.Pair;
 import android.view.View;
@@ -57,6 +61,14 @@ public class VideoCardPresenter extends LongClickPresenter {
         mSelectedTextColor =
                 ContextCompat.getColor(context, R.color.card_selected_text_grey);
 
+        boolean tubeFlow = "org.tubeflow.tv".equals(context.getPackageName());
+        if (tubeFlow) {
+            mDefaultBackgroundColor = 0xFF151B1E;
+            mSelectedBackgroundColor = 0xFF183338;
+            mDefaultTextColor = 0xFFE6EEEF;
+            mSelectedTextColor = Color.WHITE;
+        }
+
         mCardPreviewType = getCardPreviewType(context);
         mThumbQuality = getThumbQuality(context);
 
@@ -88,6 +100,22 @@ public class VideoCardPresenter extends LongClickPresenter {
         //if (VERSION.SDK_INT >= 23 && MainUIData.instance(context).isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS)) {
         //    cardView.setForeground(ContextCompat.getDrawable(context, R.drawable.lb_card_outline));
         //}
+        if (tubeFlow) {
+            TextView title = cardView.findViewById(R.id.title_text);
+            if (title != null) {
+                title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            }
+            if (VERSION.SDK_INT >= 23) {
+                float density = context.getResources().getDisplayMetrics().density;
+                GradientDrawable border = new GradientDrawable();
+                border.setColor(Color.TRANSPARENT);
+                border.setCornerRadius(10 * density);
+                border.setStroke(Math.max(1, Math.round(2 * density)), 0xFF64F3D8);
+                StateListDrawable foreground = new StateListDrawable();
+                foreground.addState(new int[] {android.R.attr.state_focused}, border);
+                cardView.setForeground(foreground);
+            }
+        }
         updateCardBackgroundColor(cardView, false);
         return new ViewHolder(cardView);
     }

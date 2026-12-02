@@ -61,4 +61,13 @@
             android:layout_height="@dimen/lb_browse_title_height"
             style="?attr/browseTitleTextStyle"/>
     </FrameLayout>
+    <TextView
+        android:id="@+id/tubeflow_version"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_vertical"
+        android:layout_marginStart="8dp"
+        android:textColor="#B9D2D1"
+        android:textSize="13sp"
+        android:visibility="gone" />
 </LinearLayout>

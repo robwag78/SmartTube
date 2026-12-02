@@ -13,6 +13,9 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.UiOptionItem;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.BrowsePresenter;
+import com.liskovsoft.mediaserviceinterfaces.data.ItemGroup;
+import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu.providers.channelgroup.ChannelGroupServiceWrapper;
+import com.liskovsoft.smartyoutubetv2.common.utils.AppDialogUtil;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.PlaybackPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu.VideoMenuPresenter.MenuAction;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu.VideoMenuPresenter.VideoMenuCallback;
@@ -83,6 +86,41 @@ public class SectionMenuPresenter extends BaseMenuPresenter {
         MediaServiceManager.instance().authCheck(this::obtainPlaylistsAndShowDialogSigned, this::prepareAndShowDialogUnsigned);
     }
 
+    private void appendTubeFlowUnwatchedButton() {
+        Context context = getContext();
+        BrowsePresenter browse = BrowsePresenter.instance(context);
+        if (!browse.isTubeFlowImportedGroup(mVideo)) {
+            return;
+        }
+        int title = browse.isTubeFlowUnwatchedOnly()
+                ? R.string.tubeflow_show_all_videos : R.string.tubeflow_show_unwatched;
+        mDialogPresenter.appendSingleButton(UiOptionItem.from(context.getString(title), option -> {
+            mDialogPresenter.closeDialog();
+            browse.toggleTubeFlowUnwatchedOnly();
+        }));
+    }
+
+    private void appendRemoveTubeFlowGroupButton() {
+        Context context = getContext();
+        BrowsePresenter browse = BrowsePresenter.instance(context);
+        Video video = mVideo;
+        if (!browse.isTubeFlowImportedGroup(video)) {
+            return;
+        }
+        String title = mSection.getTitle();
+        mDialogPresenter.appendSingleButton(UiOptionItem.from(context.getString(R.string.tubeflow_remove_group), option -> {
+            mDialogPresenter.closeDialog();
+            AppDialogUtil.showConfirmationDialog(context, context.getString(R.string.tubeflow_confirm_remove_group, title), () -> {
+                ChannelGroupServiceWrapper service = ChannelGroupServiceWrapper.instance(context);
+                ItemGroup group = service.findChannelGroupById(video.channelGroupId);
+                if (group != null) {
+                    service.removeChannelGroup(group);
+                }
+                browse.unpinItem(video);
+            });
+        }));
+    }
+
     private void obtainPlaylistsAndShowDialogSigned() {
         prepareAndShowDialogSigned();
     }
@@ -95,6 +133,8 @@ public class SectionMenuPresenter extends BaseMenuPresenter {
         appendReturnToBackgroundVideoButton();
         appendRefreshButton();
         appendUnpinVideoFromSidebarButton();
+        appendTubeFlowUnwatchedButton();
+        appendRemoveTubeFlowGroupButton();
         appendUnpinSectionFromSidebarButton();
         appendMarkAllChannelsWatchedButton();
         appendAccountSelectionButton();
@@ -126,6 +166,8 @@ public class SectionMenuPresenter extends BaseMenuPresenter {
         appendReturnToBackgroundVideoButton();
         appendRefreshButton();
         appendUnpinVideoFromSidebarButton();
+        appendTubeFlowUnwatchedButton();
+        appendRemoveTubeFlowGroupButton();
         appendUnpinSectionFromSidebarButton();
         appendAccountSelectionButton();
         appendMoveSectionButton();

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tubeflow_my_groups">Meine Gruppen</string>
+    <string name="tubeflow_loading_videos">Videos werden geladen…</string>
+</resources>
