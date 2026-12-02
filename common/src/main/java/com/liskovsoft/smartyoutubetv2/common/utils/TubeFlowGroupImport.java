@@ -8,6 +8,7 @@ import org.json.JSONObject;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -49,9 +50,8 @@ public final class TubeFlowGroupImport {
         return title.toString();
     }
 
-    private static JSONObject read(File file) throws Exception {
-        try (FileInputStream in = new FileInputStream(file);
-             ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+    private static JSONObject read(InputStream in) throws Exception {
+        try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             byte[] buffer = new byte[8192];
             int n;
             while ((n = in.read(buffer)) != -1) {
@@ -63,7 +63,13 @@ public final class TubeFlowGroupImport {
     }
 
     public static Result importFile(File file, ChannelGroupServiceWrapper service) throws Exception {
-        JSONObject root = read(file);
+        try (InputStream input = new FileInputStream(file)) {
+            return importStream(input, service);
+        }
+    }
+
+    public static Result importStream(InputStream input, ChannelGroupServiceWrapper service) throws Exception {
+        JSONObject root = read(input);
         JSONArray array = root.getJSONArray("groups");
         JSONObject channels = root.getJSONObject("channels");
         Map<String, Group> groups = new LinkedHashMap<>();

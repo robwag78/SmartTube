@@ -3,7 +3,9 @@ package com.liskovsoft.smartyoutubetv2.common.utils;
 import android.annotation.SuppressLint;
 import android.annotation.TargetApi;
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
 import android.content.Context;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.text.TextUtils;
@@ -48,6 +50,7 @@ import com.liskovsoft.youtubeapi.service.YouTubeMediaItemService;
 import com.liskovsoft.youtubeapi.playlist.impl.YouTubePlaylistInfo;
 
 import java.io.File;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -84,6 +87,7 @@ public class AppDialogUtil {
     private static final int SUBTITLE_SIZE_ID = 46;
     private static final int SUBTITLE_POSITION_ID = 47;
     private static final int FILE_PICKER_REQUEST_CODE = 205;
+    private static final int TUBEFLOW_DOCUMENT_REQUEST_CODE = 206;
 
     /**
      * Adds share link items to existing dialog.
@@ -947,7 +951,7 @@ public class AppDialogUtil {
         List<OptionItem> options = new ArrayList<>();
 
         // Import from the file
-        String filePickerTitle = context.getString(R.string.import_subscriptions_group) + ("org.tubeflow.tv".equals(context.getPackageName()) ? " (TubeFlow/GrayJay/PocketTube/NewPipe)" : " (GrayJay/PocketTube/NewPipe)");
+        String filePickerTitle = context.getString(R.string.import_subscriptions_group) + " (GrayJay/PocketTube/NewPipe)";
         OptionItem item = UiOptionItem.from(filePickerTitle, optionItem -> {
             dialogPresenter.closeDialog();
 
@@ -968,6 +972,46 @@ public class AppDialogUtil {
         });
 
         return item;
+    }
+
+    public static OptionItem createTubeFlowImportButton(Context context) {
+        return UiOptionItem.from(context.getString(R.string.import_subscriptions_group) + " (TubeFlow)", option -> {
+            AppDialogPresenter.instance(context).closeDialog();
+            MotherActivity activity = (MotherActivity) context;
+            Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                    .addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType("application/json");
+            try {
+                activity.startActivityForResult(picker, TUBEFLOW_DOCUMENT_REQUEST_CODE);
+            } catch (ActivityNotFoundException error) {
+                MessageHelpers.showLongMessage(context, "No TV file picker available for JSON files.");
+                return;
+            }
+            activity.addOnResult((requestCode, resultCode, data) -> {
+                if (requestCode != TUBEFLOW_DOCUMENT_REQUEST_CODE || resultCode != Activity.RESULT_OK
+                        || data == null || data.getData() == null) {
+                    return;
+                }
+                showConfirmationDialog(context, "Import TubeFlow groups?", () -> {
+                    try (InputStream input = context.getContentResolver().openInputStream(data.getData())) {
+                        if (input == null) {
+                            throw new IllegalArgumentException("Could not open the selected file");
+                        }
+                        ChannelGroupServiceWrapper service = ChannelGroupServiceWrapper.instance(context);
+                        showTubeFlowImportResult(context, TubeFlowGroupImport.importStream(input, service));
+                    } catch (Exception error) {
+                        MessageHelpers.showLongMessage(context, "TubeFlow import: " + error.getMessage());
+                    }
+                });
+            });
+        });
+    }
+
+    private static void showTubeFlowImportResult(Context context, TubeFlowGroupImport.Result imported) {
+        pinGroups(context, imported.groups);
+        MessageHelpers.showLongMessage(context, "Imported: " + imported.groups.size()
+                + " | Existing: " + imported.existing + " | Empty: " + imported.empty
+                + " | Unresolved channels: " + imported.unresolved);
     }
 
     private static void runFilePicker(Activity activity, String title) {
@@ -998,11 +1042,7 @@ public class AppDialogUtil {
                         new File(filePath).getName().toLowerCase(java.util.Locale.ROOT).matches("tubeflow-(backup|gruppen).*\\.json")) {
                     showConfirmationDialog(context, "Import TubeFlow groups?", () -> {
                         try {
-                            TubeFlowGroupImport.Result imported = TubeFlowGroupImport.importFile(new File(filePath), mService);
-                            pinGroups(context, imported.groups);
-                            MessageHelpers.showLongMessage(context, "Imported: " + imported.groups.size()
-                                    + " | Existing: " + imported.existing + " | Empty: " + imported.empty
-                                    + " | Unresolved channels: " + imported.unresolved);
+                            showTubeFlowImportResult(context, TubeFlowGroupImport.importFile(new File(filePath), mService));
                         } catch (Exception error) {
                             MessageHelpers.showLongMessage(context, "TubeFlow import: " + error.getMessage());
                         }

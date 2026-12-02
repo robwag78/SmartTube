@@ -207,6 +207,9 @@ public class BackupSettingsPresenter extends BasePresenter<Void> {
 
     private void appendSubscriptionsBackupButton(AppDialogPresenter settingsPresenter) {
         settingsPresenter.appendSingleButton(AppDialogUtil.createSubscriptionsBackupButton(getContext()));
+        if ("org.tubeflow.tv".equals(getContext().getPackageName()) && android.os.Build.VERSION.SDK_INT >= 19) {
+            settingsPresenter.appendSingleButton(AppDialogUtil.createTubeFlowImportButton(getContext()));
+        }
     }
 
     private void showLocalRestoreDialog(BackupAndRestoreManager backupManager, List<String> backups) {
