@@ -9,6 +9,7 @@ import com.liskovsoft.mediaserviceinterfaces.ContentService;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItem;
 import com.liskovsoft.sharedutils.helpers.MessageHelpers;
+import com.liskovsoft.youtubeapi.service.YouTubeServiceManager;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.OptionItem;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.UiOptionItem;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter;
@@ -25,7 +26,7 @@ import io.reactivex.Observable;
 import io.reactivex.android.schedulers.AndroidSchedulers;
 import io.reactivex.schedulers.Schedulers;
 
-final class TubeFlowFeedInspector {
+public final class TubeFlowFeedInspector {
     private static final String TAG = "TubeFlowFeedInspector";
     private static final int TIMEOUT_SECONDS = 12;
     private static final int MAX_CONTINUATIONS_PER_SOURCE = 2;
@@ -33,7 +34,10 @@ final class TubeFlowFeedInspector {
 
     private TubeFlowFeedInspector() {}
 
-    static void start(Context context, ContentService service, boolean signedIn) {
+    public static void start(Context context) {
+        YouTubeServiceManager serviceManager = YouTubeServiceManager.instance();
+        ContentService service = serviceManager.getContentService();
+        boolean signedIn = serviceManager.getSignInService().isSigned();
         if (!RUNNING.compareAndSet(false, true)) {
             MessageHelpers.showMessage(context, "Feed Inspector läuft bereits.");
             return;
