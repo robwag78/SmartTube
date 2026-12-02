@@ -995,7 +995,7 @@ public class AppDialogUtil {
                 String filePath = data.getStringExtra(FilePickerActivity.RESULT_FILE_PATH);
                 if (filePath == null) return;
                 if ("org.tubeflow.tv".equals(context.getPackageName()) &&
-                        new File(filePath).getName().toLowerCase(java.util.Locale.ROOT).matches("tubeflow-backup.*\\.json")) {
+                        new File(filePath).getName().toLowerCase(java.util.Locale.ROOT).matches("tubeflow-(backup|gruppen).*\\.json")) {
                     showConfirmationDialog(context, "Import TubeFlow groups?", () -> {
                         try {
                             TubeFlowGroupImport.Result imported = TubeFlowGroupImport.importFile(new File(filePath), mService);
