@@ -25,6 +25,7 @@ import java.util.Collections;
 import java.util.List;
 
 public class ChannelGroupMenuProvider extends ContextMenuProvider {
+    private static final String TUBEFLOW_PREFIX = "TubeFlow: ";
     private final ChannelGroupServiceWrapper mService;
 
     public ChannelGroupMenuProvider(@NonNull Context context, int idx) {
@@ -34,7 +35,7 @@ public class ChannelGroupMenuProvider extends ContextMenuProvider {
 
     @Override
     public int getTitleResId() {
-        return R.string.add_to_subscriptions_group;
+        return isTubeFlow() ? R.string.tubeflow_add_channel_to_group : R.string.add_to_subscriptions_group;
     }
 
     @Override
@@ -66,7 +67,14 @@ public class ChannelGroupMenuProvider extends ContextMenuProvider {
     }
 
     private void showGroupDialog(Video item, VideoMenuCallback callback) {
-        if (item == null || item.channelId == null) {
+        if (item == null || !item.hasChannel()) {
+            if (isTubeFlow()) {
+                MessageHelpers.showMessage(getContext(), R.string.tubeflow_channel_unavailable);
+            }
+            return;
+        }
+        if (isTubeFlow()) {
+            showTubeFlowGroupDialog(item);
             return;
         }
 
@@ -131,6 +139,88 @@ public class ChannelGroupMenuProvider extends ContextMenuProvider {
 
         dialogPresenter.appendCheckedCategory(getContext().getString(getTitleResId()), options);
         dialogPresenter.showDialog(getContext().getString(getTitleResId()));
+    }
+
+    private boolean isTubeFlow() {
+        return "org.tubeflow.tv".equals(getContext().getPackageName());
+    }
+
+    private void showTubeFlowGroupDialog(Video video) {
+        Context context = getContext();
+        AppDialogPresenter dialog = AppDialogPresenter.instance(context);
+        String newGroupTitle = context.getString(R.string.tubeflow_new_group);
+        dialog.appendSingleButton(UiOptionItem.from(newGroupTitle, option -> {
+            dialog.closeDialog();
+            SimpleEditDialog.show(context, newGroupTitle, null, value -> {
+                String name = value == null ? "" : value.trim();
+                if (name.isEmpty() || name.contains("/")) {
+                    MessageHelpers.showMessage(context, R.string.tubeflow_invalid_group_name);
+                    return false;
+                }
+                String title = TUBEFLOW_PREFIX + name;
+                ItemGroup group = mService.findChannelGroupByTitle(title);
+                if (group == null) {
+                    group = mService.createChannelGroup(title, null, Collections.singletonList(
+                            mService.createChannel(video.getAuthor(), video.cardImageUrl, video.channelId)));
+                    mService.addChannelGroup(group);
+                    BrowsePresenter.instance(context).pinItem(Video.from(group));
+                    showTubeFlowAdded(group);
+                } else {
+                    addToTubeFlowGroup(video, group);
+                }
+                return true;
+            });
+        }));
+
+        List<ItemGroup> groups = new ArrayList<>();
+        for (ItemGroup group : mService.getChannelGroups()) {
+            if (group.getTitle() != null && group.getTitle().startsWith(TUBEFLOW_PREFIX)) {
+                groups.add(group);
+            }
+        }
+        Collections.sort(groups, (left, right) -> left.getTitle().compareToIgnoreCase(right.getTitle()));
+        for (ItemGroup group : groups) {
+            String groupName = tubeFlowGroupLabel(group);
+            String label = group.contains(video.channelId)
+                    ? context.getString(R.string.tubeflow_channel_already_in_group, groupName) : groupName;
+            dialog.appendSingleButton(UiOptionItem.from(label, option -> {
+                dialog.closeDialog();
+                addToTubeFlowGroup(video, group);
+            }));
+        }
+        dialog.showDialog(context.getString(getTitleResId()));
+    }
+
+    private void addToTubeFlowGroup(Video video, ItemGroup group) {
+        Context context = getContext();
+        if (group.contains(video.channelId)) {
+            MessageHelpers.showMessage(context, context.getString(R.string.tubeflow_channel_already_in_group, tubeFlowGroupLabel(group)));
+            return;
+        }
+        group.add(mService.createChannel(video.getAuthor(), video.cardImageUrl, video.channelId));
+        mService.addChannelGroup(group);
+
+        // In the TubeFlow feed, parents include the channels assigned to descendants.
+        String title = group.getTitle();
+        while (title.contains(" / ")) {
+            title = title.substring(0, title.lastIndexOf(" / "));
+            ItemGroup parent = mService.findChannelGroupByTitle(title);
+            if (parent != null && !parent.contains(video.channelId)) {
+                parent.add(mService.createChannel(video.getAuthor(), video.cardImageUrl, video.channelId));
+                mService.addChannelGroup(parent);
+            }
+        }
+        BrowsePresenter.instance(context).pinItem(Video.from(group));
+        showTubeFlowAdded(group);
+    }
+
+    private String tubeFlowGroupLabel(ItemGroup group) {
+        return group.getTitle().substring(TUBEFLOW_PREFIX.length()).replace(" / ", " › ");
+    }
+
+    private void showTubeFlowAdded(ItemGroup group) {
+        Context context = getContext();
+        MessageHelpers.showMessage(context, context.getString(R.string.tubeflow_channel_added, tubeFlowGroupLabel(group)));
     }
 
     private void pinGroups(@NonNull List<ItemGroup> newGroups) {

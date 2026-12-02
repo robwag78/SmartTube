@@ -14,4 +14,10 @@
     <string name="tubeflow_move_group_up">Gruppe nach oben verschieben</string>
     <string name="tubeflow_move_group_down">Gruppe nach unten verschieben</string>
     <string name="tubeflow_group_empty">In dieser Gruppe sind gerade keine Videos verfügbar.</string>
+    <string name="tubeflow_add_channel_to_group">Kanal zu Gruppe hinzufügen</string>
+    <string name="tubeflow_new_group">Neue Gruppe erstellen</string>
+    <string name="tubeflow_invalid_group_name">Gib einen Gruppennamen ohne Schrägstrich ein.</string>
+    <string name="tubeflow_channel_unavailable">Der Kanal konnte nicht ermittelt werden.</string>
+    <string name="tubeflow_channel_already_in_group">Bereits in %1$s</string>
+    <string name="tubeflow_channel_added">Kanal zu %1$s hinzugefügt</string>
 </resources>

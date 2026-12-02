@@ -25,6 +25,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.ChannelUploadsPresen
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.PlaybackPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu.providers.ContextMenuManager;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu.providers.ContextMenuProvider;
+import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu.providers.channelgroup.ChannelGroupMenuProvider;
 import com.liskovsoft.smartyoutubetv2.common.app.views.ChannelUploadsView;
 import com.liskovsoft.smartyoutubetv2.common.app.views.PlaybackView;
 import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager;
@@ -181,6 +182,7 @@ public class VideoMenuPresenter extends BaseMenuPresenter {
             return;
         }
 
+        appendTubeFlowChannelGroupButton();
         appendReturnToBackgroundVideoButton();
 
         for (Long menuItem : MainUIData.instance(getContext()).getMenuItemsOrdered()) {
@@ -202,6 +204,7 @@ public class VideoMenuPresenter extends BaseMenuPresenter {
             return;
         }
 
+        appendTubeFlowChannelGroupButton();
         appendReturnToBackgroundVideoButton();
 
         for (Long menuItem : MainUIData.instance(getContext()).getMenuItemsOrdered()) {
@@ -215,6 +218,20 @@ public class VideoMenuPresenter extends BaseMenuPresenter {
             String title = mVideo != null ? mVideo.getTitle() : null;
             mDialogPresenter.showDialog(title);
         }
+    }
+
+    private void appendTubeFlowChannelGroupButton() {
+        Context context = getContext();
+        Video video = mVideo;
+        if (!"org.tubeflow.tv".equals(context.getPackageName())
+                || video == null || (!video.hasChannel() && !video.hasVideo())) {
+            return;
+        }
+        ChannelGroupMenuProvider provider = new ChannelGroupMenuProvider(context, 0);
+        mDialogPresenter.appendSingleButton(UiOptionItem.from(context.getString(provider.getTitleResId()), option -> {
+            mDialogPresenter.closeDialog();
+            provider.onClicked(video, null);
+        }));
     }
 
     private void appendAddToWatchLaterButton() {
@@ -1062,7 +1079,8 @@ public class VideoMenuPresenter extends BaseMenuPresenter {
         mMenuMapping.put(MainUIData.MENU_ITEM_OPEN_COMMENTS, new MenuAction(this::appendOpenCommentsButton, false));
 
         for (ContextMenuProvider provider : new ContextMenuManager(getContext()).getProviders()) {
-            if (provider.getMenuType() != ContextMenuProvider.MENU_TYPE_VIDEO) {
+            if (provider.getMenuType() != ContextMenuProvider.MENU_TYPE_VIDEO
+                    || (provider instanceof ChannelGroupMenuProvider && "org.tubeflow.tv".equals(getContext().getPackageName()))) {
                 continue;
             }
             mMenuMapping.put(provider.getId(), new MenuAction(() -> appendContextMenuItem(provider), false));

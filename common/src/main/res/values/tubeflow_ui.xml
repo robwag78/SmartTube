@@ -14,4 +14,10 @@
     <string name="tubeflow_move_group_up">Move group up</string>
     <string name="tubeflow_move_group_down">Move group down</string>
     <string name="tubeflow_group_empty">No videos available in this group.</string>
+    <string name="tubeflow_add_channel_to_group">Add channel to group</string>
+    <string name="tubeflow_new_group">Create new group</string>
+    <string name="tubeflow_invalid_group_name">Enter a group name without a slash.</string>
+    <string name="tubeflow_channel_unavailable">Could not identify the channel.</string>
+    <string name="tubeflow_channel_already_in_group">Already in %1$s</string>
+    <string name="tubeflow_channel_added">Channel added to %1$s</string>
 </resources>
