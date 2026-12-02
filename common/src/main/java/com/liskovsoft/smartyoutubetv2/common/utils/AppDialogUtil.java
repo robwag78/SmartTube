@@ -3,10 +3,10 @@ package com.liskovsoft.smartyoutubetv2.common.utils;
 import android.annotation.SuppressLint;
 import android.annotation.TargetApi;
 import android.app.Activity;
-import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.net.Uri;
 import android.os.Build;
 import android.text.TextUtils;
 
@@ -87,7 +87,6 @@ public class AppDialogUtil {
     private static final int SUBTITLE_SIZE_ID = 46;
     private static final int SUBTITLE_POSITION_ID = 47;
     private static final int FILE_PICKER_REQUEST_CODE = 205;
-    private static final int TUBEFLOW_DOCUMENT_REQUEST_CODE = 206;
 
     /**
      * Adds share link items to existing dialog.
@@ -977,34 +976,20 @@ public class AppDialogUtil {
     public static OptionItem createTubeFlowImportButton(Context context) {
         return UiOptionItem.from(context.getString(R.string.import_subscriptions_group) + " (TubeFlow)", option -> {
             AppDialogPresenter.instance(context).closeDialog();
-            MotherActivity activity = (MotherActivity) context;
-            Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT)
-                    .addCategory(Intent.CATEGORY_OPENABLE)
-                    .setType("application/json");
-            try {
-                activity.startActivityForResult(picker, TUBEFLOW_DOCUMENT_REQUEST_CODE);
-            } catch (ActivityNotFoundException error) {
-                MessageHelpers.showLongMessage(context, "No TV file picker available for JSON files.");
-                return;
-            }
-            activity.addOnResult((requestCode, resultCode, data) -> {
-                if (requestCode != TUBEFLOW_DOCUMENT_REQUEST_CODE || resultCode != Activity.RESULT_OK
-                        || data == null || data.getData() == null) {
-                    return;
-                }
-                showConfirmationDialog(context, "Import TubeFlow groups?", () -> {
-                    try (InputStream input = context.getContentResolver().openInputStream(data.getData())) {
-                        if (input == null) {
-                            throw new IllegalArgumentException("Could not open the selected file");
-                        }
-                        ChannelGroupServiceWrapper service = ChannelGroupServiceWrapper.instance(context);
-                        showTubeFlowImportResult(context, TubeFlowGroupImport.importStream(input, service));
-                    } catch (Exception error) {
-                        MessageHelpers.showLongMessage(context, "TubeFlow import: " + error.getMessage());
-                    }
-                });
-            });
+            context.startActivity(new Intent(context, TubeFlowImportActivity.class));
         });
+    }
+
+    static void importTubeFlowDocument(Context context, Uri document) {
+        try (InputStream input = context.getContentResolver().openInputStream(document)) {
+            if (input == null) {
+                throw new IllegalArgumentException("Could not open the selected file");
+            }
+            ChannelGroupServiceWrapper service = ChannelGroupServiceWrapper.instance(context);
+            showTubeFlowImportResult(context, TubeFlowGroupImport.importStream(input, service));
+        } catch (Exception error) {
+            MessageHelpers.showLongMessage(context, "TubeFlow import: " + error.getMessage());
+        }
     }
 
     private static void showTubeFlowImportResult(Context context, TubeFlowGroupImport.Result imported) {
