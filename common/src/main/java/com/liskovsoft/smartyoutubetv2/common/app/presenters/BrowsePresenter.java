@@ -1174,7 +1174,17 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
     private BrowseSection createPinnedSection(Video item) {
         return new BrowseSection(
-                item.getId(), item.getTitle(), enableRows(item) ? BrowseSection.TYPE_ROW : BrowseSection.TYPE_GRID, R.drawable.icon_pin, item.getCardImageUrl(), false, item);
+                item.getId(), getTubeFlowSectionTitle(item), enableRows(item) ? BrowseSection.TYPE_ROW : BrowseSection.TYPE_GRID, R.drawable.icon_pin, item.getCardImageUrl(), false, item);
+    }
+
+    private String getTubeFlowSectionTitle(Video item) {
+        String title = item.getTitle();
+        if (!"org.tubeflow.tv".equals(getContext().getPackageName()) ||
+                item.channelGroupId == null || title == null || !title.startsWith("TubeFlow: ")) {
+            return title;
+        }
+        // Keep the full path visible: identical child names can belong to different parents.
+        return title.substring("TubeFlow: ".length()).replace(" / ", " › ");
     }
 
     private boolean enableRows(Video item) {
