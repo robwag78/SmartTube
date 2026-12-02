@@ -100,6 +100,23 @@ public class SectionMenuPresenter extends BaseMenuPresenter {
         }));
     }
 
+    private void appendTubeFlowGroupOrderButtons() {
+        Context context = getContext();
+        BrowsePresenter browse = BrowsePresenter.instance(context);
+        Video video = mVideo;
+        if (!browse.isTubeFlowImportedGroup(video)) {
+            return;
+        }
+        mDialogPresenter.appendSingleButton(UiOptionItem.from(context.getString(R.string.tubeflow_move_group_up), option -> {
+            mDialogPresenter.closeDialog();
+            browse.moveTubeFlowGroup(video, -1);
+        }));
+        mDialogPresenter.appendSingleButton(UiOptionItem.from(context.getString(R.string.tubeflow_move_group_down), option -> {
+            mDialogPresenter.closeDialog();
+            browse.moveTubeFlowGroup(video, 1);
+        }));
+    }
+
     private void appendTubeFlowUnwatchedButton() {
         Context context = getContext();
         BrowsePresenter browse = BrowsePresenter.instance(context);
@@ -148,6 +165,7 @@ public class SectionMenuPresenter extends BaseMenuPresenter {
         appendRefreshButton();
         appendUnpinVideoFromSidebarButton();
         appendTubeFlowFavoriteButton();
+        appendTubeFlowGroupOrderButtons();
         appendTubeFlowUnwatchedButton();
         appendRemoveTubeFlowGroupButton();
         appendUnpinSectionFromSidebarButton();
@@ -182,6 +200,7 @@ public class SectionMenuPresenter extends BaseMenuPresenter {
         appendRefreshButton();
         appendUnpinVideoFromSidebarButton();
         appendTubeFlowFavoriteButton();
+        appendTubeFlowGroupOrderButtons();
         appendTubeFlowUnwatchedButton();
         appendRemoveTubeFlowGroupButton();
         appendUnpinSectionFromSidebarButton();
