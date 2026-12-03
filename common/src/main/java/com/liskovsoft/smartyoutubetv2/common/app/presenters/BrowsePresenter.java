@@ -75,7 +75,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     private final Map<Integer, Callable<List<SettingsItem>>> mSettingsGridMapping;
     private final Map<Integer, Callable<List<Video>>> mLocalGridMappings;
     private final Map<Integer, BrowseSection> mSectionsMapping;
-    private static final int TUBEFLOW_GROUPS = -176523403;
+    public static final int TUBEFLOW_GROUPS = -176523403;
     private static final String TUBEFLOW_BACK = "tubeflow-groups-back";
     private static final String TUBEFLOW_FILTER = "tubeflow-groups-filter";
     private static final int TUBEFLOW_PREVIEW_LIMIT = 6;

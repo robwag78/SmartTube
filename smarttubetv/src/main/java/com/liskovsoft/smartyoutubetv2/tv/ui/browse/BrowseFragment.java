@@ -99,7 +99,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
 
         mProgressBarManager.setRootView((ViewGroup) root);
         if ("org.tubeflow.tv".equals(root.getContext().getPackageName()) && root instanceof FrameLayout) {
-            root.setBackgroundColor(0xFF0D1113);
+            root.setBackgroundColor(TubeFlowBrowseStyle.PANEL);
             TextView loading = new TextView(root.getContext());
             loading.setText(R.string.tubeflow_loading_videos);
             loading.setTextSize(17);
@@ -215,10 +215,10 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
 
         // Set fastLane (or headers) background color
         boolean tubeFlow = "org.tubeflow.tv".equals(getContext().getPackageName());
-        setBrandColor(tubeFlow ? 0xFF152327 : ContextCompat.getColor(getContext(), brandColorRes));
+        setBrandColor(tubeFlow ? TubeFlowBrowseStyle.SIDEBAR : ContextCompat.getColor(getContext(), brandColorRes));
 
         // Set search icon color.
-        setSearchAffordanceColor(tubeFlow ? 0xFF176B60 : ContextCompat.getColor(getContext(), brandAccentColorRes));
+        setSearchAffordanceColor(tubeFlow ? TubeFlowBrowseStyle.ACCENT : ContextCompat.getColor(getContext(), brandAccentColorRes));
 
         setHeaderPresenterSelector(new PresenterSelector() {
             private final Map<Integer, Presenter> mPresenterMap = new HashMap<>();

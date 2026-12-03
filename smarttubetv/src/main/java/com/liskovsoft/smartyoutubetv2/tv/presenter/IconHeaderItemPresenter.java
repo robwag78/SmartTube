@@ -24,6 +24,7 @@ import com.liskovsoft.sharedutils.mylogger.Log;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.BrowseSection;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.tv.ui.browse.SectionHeaderItem;
+import com.liskovsoft.smartyoutubetv2.tv.ui.browse.TubeFlowBrowseStyle;
 import com.liskovsoft.smartyoutubetv2.tv.util.ViewUtil;
 
 public class IconHeaderItemPresenter extends RowHeaderPresenter {
@@ -47,7 +48,11 @@ public class IconHeaderItemPresenter extends RowHeaderPresenter {
         mDefaultIcon = new ColorDrawable(ContextCompat.getColor(viewGroup.getContext(), R.color.lb_grey));
 
         View view = inflater.inflate(R.layout.icon_header_item, null);
-        view.setAlpha(mUnselectedAlpha); // Initialize icons to be at half-opacity.
+        if (isTubeFlow(view)) {
+            view.setBackground(TubeFlowBrowseStyle.control(view.getContext(), true, false));
+        } else {
+            view.setAlpha(mUnselectedAlpha);
+        }
 
         return new ViewHolder(view);
     }
@@ -69,7 +74,9 @@ public class IconHeaderItemPresenter extends RowHeaderPresenter {
         heading.setVisibility(section != null && section.hasTubeFlowGroupHeading() ? View.VISIBLE : View.GONE);
         int depth = section != null ? Math.max(0, Math.min(3, section.getTubeFlowGroupDepth())) : 0;
         float density = rootView.getResources().getDisplayMetrics().density;
-        rootView.setPaddingRelative(Math.round(depth * 10 * density), 0, 0, 0);
+        boolean tubeFlow = isTubeFlow(rootView);
+        int inset = tubeFlow ? Math.round(8 * density) : 0;
+        rootView.setPaddingRelative(inset + Math.round(depth * 10 * density), 0, inset, 0);
 
         ImageView iconView = rootView.findViewById(R.id.header_icon);
         if (iconView != null) {
@@ -90,6 +97,9 @@ public class IconHeaderItemPresenter extends RowHeaderPresenter {
         TextView label = rootView.findViewById(R.id.header_label);
         if (label != null) {
             label.setText(headerItem.getName());
+            if (tubeFlow) {
+                label.setTextColor(TubeFlowBrowseStyle.TEXT);
+            }
         }
     }
 
@@ -102,8 +112,16 @@ public class IconHeaderItemPresenter extends RowHeaderPresenter {
     // mUnselectAlpha, and also assumes the xml inflation will return a RowHeaderView.
     @Override
     protected void onSelectLevelChanged(RowHeaderPresenter.ViewHolder holder) {
+        if (isTubeFlow(holder.view)) {
+            holder.view.setSelected(holder.getSelectLevel() > 0.5f);
+            return;
+        }
         holder.view.setAlpha(mUnselectedAlpha + holder.getSelectLevel() *
                 (1.0f - mUnselectedAlpha));
+    }
+
+    private static boolean isTubeFlow(View view) {
+        return "org.tubeflow.tv".equals(view.getContext().getPackageName());
     }
 
     private final RequestListener<Drawable> mErrorListener = new RequestListener<Drawable>() {
