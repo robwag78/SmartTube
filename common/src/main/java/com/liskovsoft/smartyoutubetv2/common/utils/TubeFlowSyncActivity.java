@@ -5,6 +5,7 @@ import android.app.AlertDialog;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.view.Gravity;
+import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -29,6 +30,7 @@ public final class TubeFlowSyncActivity extends Activity {
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private TextView message;
     private Button connect;
+    private Button close;
 
     @Override
     public void onCreate(Bundle state) {
@@ -45,7 +47,7 @@ public final class TubeFlowSyncActivity extends Activity {
         connect.setText("Google-Konto verbinden");
         connect.setOnClickListener(view -> startConnection());
         layout.addView(connect);
-        Button close = new Button(this);
+        close = new Button(this);
         close.setText(android.R.string.cancel);
         close.setOnClickListener(view -> finish());
         layout.addView(close);
@@ -120,7 +122,7 @@ public final class TubeFlowSyncActivity extends Activity {
             if (group != null) preview.append("\n").append(group.optString("name"));
         }
         if (groups.length() > 12) preview.append("\n…");
-        update("Pilotdatei gefunden. Bestehende gleichnamige Gruppen werden übersprungen.", true);
+        update("Pilotdatei gefunden. Neue Kanäle werden zu bestehenden Gruppen hinzugefügt.", true);
         new AlertDialog.Builder(this).setTitle("Gruppen aus Drive übernehmen?")
                 .setMessage(preview).setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton("Übernehmen", (dialog, button) -> applySnapshot(snapshot)).show();
@@ -129,15 +131,28 @@ public final class TubeFlowSyncActivity extends Activity {
     private void applySnapshot(JSONObject snapshot) {
         try {
             ChannelGroupServiceWrapper service = ChannelGroupServiceWrapper.instance(this);
-            TubeFlowGroupImport.Result result = TubeFlowGroupImport.importStream(
+            TubeFlowGroupImport.Result result = TubeFlowGroupImport.mergeStream(
                     new ByteArrayInputStream(snapshot.toString().getBytes(StandardCharsets.UTF_8)), service);
             BrowsePresenter presenter = BrowsePresenter.instance(this);
             for (ItemGroup group : result.groups) presenter.pinItem(Video.from(group));
-            update("Übernommen: " + result.groups.size() + " · Bereits vorhanden: " + result.existing
-                    + " · Leer: " + result.empty + " · Kanäle ohne gültige ID: " + result.unresolved, true);
+            showImportResult(result);
         } catch (Exception error) {
             update("Die Gruppen konnten nicht übernommen werden.", true);
         }
+    }
+
+    private void showImportResult(TubeFlowGroupImport.Result result) {
+        message.setText("Gruppenabgleich abgeschlossen\n\n"
+                + "Neu übernommen: " + result.groups.size()
+                + " · Aktualisiert: " + result.updated
+                + " · Unverändert: " + result.existing
+                + "\nNeue Kanäle in bestehenden Gruppen: " + result.addedChannels
+                + "\nLeere Gruppen: " + result.empty
+                + " · Kanäle ohne gültige ID: " + result.unresolved
+                + "\n\nDeine Gruppen findest du unter „Mein TV“.");
+        connect.setVisibility(View.GONE);
+        close.setText("Fertig");
+        close.requestFocus();
     }
 
     private String readSetting(String name) throws IOException {

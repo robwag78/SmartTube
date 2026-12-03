@@ -10,6 +10,7 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -24,7 +25,7 @@ public final class TubeFlowGroupImport {
 
     public static final class Result {
         public final List<ItemGroup> groups = new ArrayList<>();
-        public int unresolved, empty, existing;
+        public int unresolved, empty, existing, updated, addedChannels;
     }
 
     private static final class Group {
@@ -69,6 +70,15 @@ public final class TubeFlowGroupImport {
     }
 
     public static Result importStream(InputStream input, ChannelGroupServiceWrapper service) throws Exception {
+        return importGroups(input, service, false);
+    }
+
+    public static Result mergeStream(InputStream input, ChannelGroupServiceWrapper service) throws Exception {
+        return importGroups(input, service, true);
+    }
+
+    private static Result importGroups(InputStream input, ChannelGroupServiceWrapper service,
+                                       boolean mergeExisting) throws Exception {
         JSONObject root = read(input);
         JSONArray array = root.getJSONArray("groups");
         JSONObject channels = root.getJSONObject("channels");
@@ -114,17 +124,46 @@ public final class TubeFlowGroupImport {
                 }
             }
         }
-        // Existing groups are never replaced. Validate all source hierarchy before writing.
+        // Validate the source hierarchy before updating any local group.
         List<Group> ordered = new ArrayList<>(groups.values());
         java.util.Collections.sort(ordered, (a, b) -> a.path.compareToIgnoreCase(b.path));
         for (Group g : ordered) {
-            if (service.findChannelGroupByTitle(g.path) != null) { result.existing++; continue; }
+            ItemGroup current = service.findChannelGroupByTitle(g.path);
+            if (current != null) {
+                if (!mergeExisting || !mergeChannels(service, current, g.channels, result)) {
+                    result.existing++;
+                }
+                continue;
+            }
             if (g.channels.isEmpty()) { result.empty++; continue; }
             ItemGroup target = service.createChannelGroup(g.path, null, new ArrayList<>(g.channels.values()));
             service.addChannelGroup(target);
             result.groups.add(target);
         }
         return result;
+    }
+
+    private static boolean mergeChannels(ChannelGroupServiceWrapper service, ItemGroup group,
+                                         Map<String, Item> channels, Result result) {
+        String[] currentIds = service.findChannelIdsForGroup(group.getId());
+        Set<String> known = new HashSet<>();
+        if (currentIds != null) {
+            known.addAll(Arrays.asList(currentIds));
+        }
+        int added = 0;
+        for (Map.Entry<String, Item> channel : channels.entrySet()) {
+            if (known.add(channel.getKey())) {
+                group.add(channel.getValue());
+                added++;
+            }
+        }
+        if (added == 0) {
+            return false;
+        }
+        service.addChannelGroup(group);
+        result.updated++;
+        result.addedChannels += added;
+        return true;
     }
 
     private TubeFlowGroupImport() {}
