@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tubeflow_video_filter_label">Filter: %1$s</string>
+    <string name="tubeflow_group_filter_title">Gruppenvideos filtern</string>
+    <string name="tubeflow_group_filter_all">Alle Videos</string>
+    <string name="tubeflow_group_filter_unwatched">Ungesehen</string>
+    <string name="tubeflow_group_filter_highlights">Highlights</string>
+    <string name="tubeflow_recent_group_videos">Neu in %1$s</string>
+    <string name="tubeflow_no_matching_group_videos">Unter den geladenen Videos gibt es keine Treffer.</string>
+    <string name="tubeflow_open_group_sync">TubeFlow-Sync öffnen</string>
+</resources>
