@@ -5,5 +5,8 @@
             android:name="com.liskovsoft.smartyoutubetv2.common.utils.TubeFlowImportActivity"
             android:exported="false"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <activity
+            android:name="com.liskovsoft.smartyoutubetv2.common.utils.TubeFlowSyncActivity"
+            android:exported="false" />
     </application>
 </manifest>

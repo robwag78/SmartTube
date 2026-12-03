@@ -1,12 +1,14 @@
 package com.liskovsoft.smartyoutubetv2.common.misc;
 
 import android.content.Context;
+import android.content.Intent;
 import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.smartyoutubetv2.common.R;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.SettingsItem;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.settings.AboutSettingsPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.settings.AboutSimpleSettingsPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.settings.TubeFlowFeedInspector;
+import com.liskovsoft.smartyoutubetv2.common.utils.TubeFlowSyncActivity;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.settings.AccountSettingsPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.settings.AutoFrameRateSettingsPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.settings.BackupSettingsPresenter;
@@ -71,6 +73,8 @@ public class AppDataSourceManager {
 
         if ("org.tubeflow.tv".equals(context.getPackageName())) {
             settingItems.add(new SettingsItem("Feed Inspector", () -> TubeFlowFeedInspector.start(context), R.drawable.settings_about));
+            settingItems.add(new SettingsItem("TubeFlow Sync Pilot", () ->
+                    context.startActivity(new Intent(context, TubeFlowSyncActivity.class)), R.drawable.settings_backup));
         }
 
         if (Helpers.equalsAny(context.getPackageName(), Utils.KNOWN_PACKAGES)) {
