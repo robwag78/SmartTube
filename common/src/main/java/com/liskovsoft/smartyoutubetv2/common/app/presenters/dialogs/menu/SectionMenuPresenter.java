@@ -131,6 +131,20 @@ public class SectionMenuPresenter extends BaseMenuPresenter {
         }));
     }
 
+    private void appendTubeFlowHighlightsButton() {
+        Context context = getContext();
+        BrowsePresenter browse = BrowsePresenter.instance(context);
+        if (!browse.isTubeFlowImportedGroup(mVideo)) {
+            return;
+        }
+        int title = browse.isTubeFlowHighlightsFirst()
+                ? R.string.tubeflow_original_video_order : R.string.tubeflow_highlights_first;
+        mDialogPresenter.appendSingleButton(UiOptionItem.from(context.getString(title), option -> {
+            mDialogPresenter.closeDialog();
+            browse.toggleTubeFlowHighlightsFirst();
+        }));
+    }
+
     private void appendRemoveTubeFlowGroupButton() {
         Context context = getContext();
         BrowsePresenter browse = BrowsePresenter.instance(context);
@@ -167,6 +181,7 @@ public class SectionMenuPresenter extends BaseMenuPresenter {
         appendTubeFlowFavoriteButton();
         appendTubeFlowGroupOrderButtons();
         appendTubeFlowUnwatchedButton();
+        appendTubeFlowHighlightsButton();
         appendRemoveTubeFlowGroupButton();
         appendUnpinSectionFromSidebarButton();
         appendMarkAllChannelsWatchedButton();
@@ -202,6 +217,7 @@ public class SectionMenuPresenter extends BaseMenuPresenter {
         appendTubeFlowFavoriteButton();
         appendTubeFlowGroupOrderButtons();
         appendTubeFlowUnwatchedButton();
+        appendTubeFlowHighlightsButton();
         appendRemoveTubeFlowGroupButton();
         appendUnpinSectionFromSidebarButton();
         appendAccountSelectionButton();

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tubeflow_highlights_first">Highlights zuerst anzeigen</string>
+    <string name="tubeflow_original_video_order">Ursprüngliche Videoreihenfolge</string>
+</resources>

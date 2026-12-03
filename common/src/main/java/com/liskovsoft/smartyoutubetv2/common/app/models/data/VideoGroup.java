@@ -417,6 +417,21 @@ public class VideoGroup {
         return mVideos.get(idx);
     }
 
+    public void prioritizeTubeFlowHighlights() {
+        if (mVideos == null || mVideos.size() < 2) {
+            return;
+        }
+        Collections.sort(mVideos, (first, second) -> Integer.compare(
+                tubeFlowHighlightPriority(first), tubeFlowHighlightPriority(second)));
+    }
+
+    private static int tubeFlowHighlightPriority(Video video) {
+        if (video.isContinuation()) {
+            return 2;
+        }
+        return TubeFlowVideoKind.fromTitle(video.getTitle()) == TubeFlowVideoKind.HIGHLIGHT ? 0 : 1;
+    }
+
     public void remove(Video video) {
         if (mVideos == null) {
             return;

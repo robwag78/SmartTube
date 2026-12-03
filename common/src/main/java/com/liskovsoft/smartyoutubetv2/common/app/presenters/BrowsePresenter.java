@@ -75,6 +75,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     private final List<Video> mTubeFlowTrail = new ArrayList<>();
     private Video mTubeFlowFocus;
     private boolean mTubeFlowUnwatchedOnly;
+    private boolean mTubeFlowHighlightsFirst;
     private final AppDataSourceManager mDataSourcePresenter;
     private final BrowseProcessorManager mBrowseProcessor;
     private final List<Disposable> mActions;
@@ -407,6 +408,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
                         videos.remove(video);
                     }
                 }
+                orderTubeFlowVideos(videos);
                 getView().updateSection(videos);
                 mBrowseProcessor.process(videos);
             }, error -> {
@@ -977,7 +979,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
                                     videoGroup.setTitle(getContext().getString(R.string.suggestions));
                                 }
 
-                                filterWatchedTubeFlowVideos(videoGroup, section);
+                                applyTubeFlowVideoOptions(videoGroup, section);
                                 getView().updateSection(videoGroup);
                                 mBrowseProcessor.process(videoGroup);
 
@@ -1029,7 +1031,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
                             VideoGroup videoGroup = VideoGroup.from(baseGroup, mediaGroup);
                             appendLocalHistory(videoGroup);
-                            filterWatchedTubeFlowVideos(videoGroup, section);
+                            applyTubeFlowVideoOptions(videoGroup, section);
                             getView().updateSection(videoGroup);
                             mBrowseProcessor.process(videoGroup);
 
@@ -1088,7 +1090,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
                             getView().showProgressBar(false);
 
                             VideoGroup videoGroup = VideoGroup.from(group, continueGroup);
-                            filterWatchedTubeFlowVideos(videoGroup, getCurrentSection());
+                            applyTubeFlowVideoOptions(videoGroup, getCurrentSection());
                             getView().updateSection(videoGroup);
                             mBrowseProcessor.process(videoGroup);
 
@@ -1416,6 +1418,21 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
                 && item.getTitle() != null && item.getTitle().startsWith("TubeFlow: ");
     }
 
+    public boolean isTubeFlowHighlightsFirst() {
+        return mTubeFlowHighlightsFirst;
+    }
+
+    public void toggleTubeFlowHighlightsFirst() {
+        mTubeFlowHighlightsFirst = !mTubeFlowHighlightsFirst;
+        refresh(false);
+    }
+
+    private void orderTubeFlowVideos(VideoGroup group) {
+        if (mTubeFlowHighlightsFirst) {
+            group.prioritizeTubeFlowHighlights();
+        }
+    }
+
     public boolean isTubeFlowUnwatchedOnly() {
         return mTubeFlowUnwatchedOnly;
     }
@@ -1425,8 +1442,12 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         refresh(false);
     }
 
-    private void filterWatchedTubeFlowVideos(VideoGroup group, BrowseSection section) {
-        if (!mTubeFlowUnwatchedOnly || section == null || section.getTubeFlowGroupDepth() < 0 || group.isEmpty()) {
+    private void applyTubeFlowVideoOptions(VideoGroup group, BrowseSection section) {
+        if (section == null || (section.getId() != TUBEFLOW_GROUPS && section.getTubeFlowGroupDepth() < 0) || group.isEmpty()) {
+            return;
+        }
+        orderTubeFlowVideos(group);
+        if (!mTubeFlowUnwatchedOnly) {
             return;
         }
 
