@@ -1,13 +1,12 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.browse.video;
 
 import android.content.Context;
-import android.graphics.Color;
 import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -43,6 +42,7 @@ public final class TubeFlowGroupsFragment extends VideoGridFragment {
     private TextView title;
     private FrameLayout feature;
     private TextView featureTitle;
+    private TextView play;
     private ImageView artwork;
     private Video featuredVideo;
     private Video requestedFocus;
@@ -72,8 +72,8 @@ public final class TubeFlowGroupsFragment extends VideoGridFragment {
 
         feature = createFeature(context);
         LinearLayout.LayoutParams featureParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(context, 142));
-        featureParams.bottomMargin = dp(context, 12);
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(context, 84));
+        featureParams.bottomMargin = dp(context, 6);
         page.addView(feature, featureParams);
         page.addView(grid, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
         renderTopics();
@@ -87,33 +87,30 @@ public final class TubeFlowGroupsFragment extends VideoGridFragment {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             hero.setClipToOutline(true);
         }
+        LinearLayout strip = new LinearLayout(context);
+        strip.setGravity(Gravity.CENTER_VERTICAL);
+        int inset = dp(context, 10);
+        strip.setPadding(inset, inset, inset, inset);
+        hero.addView(strip, new FrameLayout.LayoutParams(-1, -1));
+
         artwork = new ImageView(context);
-        artwork.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        artwork.setScaleType(ImageView.ScaleType.FIT_CENTER);
         artwork.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        hero.addView(artwork, new FrameLayout.LayoutParams(dp(context, 360), -1, Gravity.END));
+        LinearLayout.LayoutParams artworkParams = new LinearLayout.LayoutParams(dp(context, 116), -1);
+        artworkParams.setMarginEnd(dp(context, 12));
+        strip.addView(artwork, artworkParams);
 
-        View shade = new View(context);
-        shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{TubeFlowBrowseStyle.PANEL, 0xE8111820, Color.TRANSPARENT}));
-        hero.addView(shade, new FrameLayout.LayoutParams(-1, -1));
-
-        LinearLayout copy = new LinearLayout(context);
-        copy.setOrientation(LinearLayout.VERTICAL);
-        copy.setGravity(Gravity.BOTTOM);
-        int inset = dp(context, 14);
-        copy.setPadding(inset, inset, inset, inset);
-        hero.addView(copy, new FrameLayout.LayoutParams(-1, -1));
-
-        featureTitle = text(context, 23, TubeFlowBrowseStyle.TEXT);
+        featureTitle = text(context, 19, TubeFlowBrowseStyle.TEXT);
         featureTitle.setTypeface(null, Typeface.BOLD);
         featureTitle.setMaxLines(2);
         featureTitle.setEllipsize(TextUtils.TruncateAt.END);
-        copy.addView(featureTitle);
+        strip.addView(featureTitle, new LinearLayout.LayoutParams(0, -2, 1));
 
-        TextView play = control(context, getString(R.string.tubeflow_feature_play), true);
+        play = control(context, getString(R.string.tubeflow_feature_play), true);
         LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(-2, -2);
-        buttonParams.topMargin = dp(context, 7);
-        copy.addView(play, buttonParams);
+        buttonParams.setMarginStart(dp(context, 8));
+        strip.addView(play, buttonParams);
+        play.setOnKeyListener(this::moveDownToVideos);
         play.setOnClickListener(view -> {
             if (featuredVideo != null) {
                 BrowsePresenter.instance(requireContext()).onVideoItemClicked(featuredVideo);
@@ -169,6 +166,7 @@ public final class TubeFlowGroupsFragment extends VideoGridFragment {
             params.setMarginEnd(dp(requireContext(), 7));
             topicRow.addView(chip, params);
             controls.put(topic, chip);
+            chip.setOnKeyListener(this::moveDownToVideos);
             chip.setOnClickListener(view -> BrowsePresenter.instance(requireContext()).onVideoItemClicked(topic));
             chip.setOnLongClickListener(view -> {
                 BrowsePresenter.instance(requireContext()).onVideoItemLongClicked(topic);
@@ -178,6 +176,17 @@ public final class TubeFlowGroupsFragment extends VideoGridFragment {
         if (requestedFocus != null) {
             selectItem(requestedFocus);
         }
+    }
+
+    private boolean moveDownToVideos(View view, int keyCode, KeyEvent event) {
+        if (keyCode != KeyEvent.KEYCODE_DPAD_DOWN || event.getAction() != KeyEvent.ACTION_DOWN
+                || getBrowseGrid() == null || super.isEmpty()) {
+            return false;
+        }
+        if (view != play && featuredVideo != null && play != null && play.requestFocus()) {
+            return true;
+        }
+        return getBrowseGrid().requestFocus(View.FOCUS_DOWN);
     }
 
     private void renderFeature() {
@@ -231,6 +240,7 @@ public final class TubeFlowGroupsFragment extends VideoGridFragment {
         artwork = null;
         feature = null;
         featureTitle = null;
+        play = null;
         title = null;
         super.onDestroyView();
     }

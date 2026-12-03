@@ -490,12 +490,26 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         mIsFragmentCreated = false;
     }
 
+    @Override
+    public void showTitle(boolean show) {
+        super.showTitle(show && !isTubeFlowGroupsScreen());
+    }
+
+    private boolean isTubeFlowGroupsScreen() {
+        return mSectionRowAdapter != null && getSelectedPosition() >= 0
+                && getSelectedHeaderId() == BrowsePresenter.TUBEFLOW_GROUPS;
+    }
+
     /**
      * Fix suddenly invisible search orb<br/>
      * Could happen on topmost category when the page partially scrolled<br/>
      * More info: {@link TitleHelper}
      */
     private void fixInvisibleSearchOrb() {
+        if (isTubeFlowGroupsScreen()) {
+            showTitle(false);
+            return;
+        }
         if (isShowingTitle() && getTitleView() != null && getTitleView().getVisibility() != View.VISIBLE) {
             getTitleView().setVisibility(View.VISIBLE);
         }
