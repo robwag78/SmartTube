@@ -55,7 +55,11 @@ public final class TubeFlowDeviceAuth {
 
     public String refresh(String refreshToken) throws IOException, JSONException {
         JSONObject data = post("token", "client_id=" + enc(clientId)
-                + "&refresh_token=" + enc(refreshToken) + "&grant_type=refresh_token");
+                + "&client_secret=" + enc(clientSecret) + "&refresh_token=" + enc(refreshToken)
+                + "&grant_type=refresh_token");
+        if ("invalid_grant".equals(data.optString("error"))) {
+            return null;
+        }
         rejectError(data);
         return data.getString("access_token");
     }

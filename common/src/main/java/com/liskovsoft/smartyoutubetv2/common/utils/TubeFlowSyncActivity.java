@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.util.AtomicFile;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
@@ -20,7 +21,9 @@ import org.json.JSONObject;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ExecutorService;
@@ -31,33 +34,48 @@ public final class TubeFlowSyncActivity extends Activity {
     private TextView message;
     private Button connect;
     private Button close;
+    private Button disconnect;
+    private AtomicFile savedConnection;
 
     @Override
     public void onCreate(Bundle state) {
         super.onCreate(state);
+        savedConnection = new AtomicFile(new File(getNoBackupFilesDir(), "tubeflow-tv-drive-session"));
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
         layout.setGravity(Gravity.CENTER);
         layout.setPadding(42, 24, 42, 24);
         message = new TextView(this);
         message.setTextSize(20);
-        message.setText("Verbinde dasselbe Google-Konto wie in Chrome. Der TV liest die Gruppen aus der Pilotdatei.");
+        message.setText(savedConnection.getBaseFile().isFile()
+                ? "Google Drive ist verbunden. Du kannst deine Gruppen erneut abgleichen."
+                : "Verbinde dasselbe Google-Konto wie in Chrome. Der TV liest die Gruppen aus der Pilotdatei.");
         layout.addView(message);
         connect = new Button(this);
-        connect.setText("Google-Konto verbinden");
         connect.setOnClickListener(view -> startConnection());
         layout.addView(connect);
         close = new Button(this);
         close.setText(android.R.string.cancel);
         close.setOnClickListener(view -> finish());
         layout.addView(close);
+        disconnect = new Button(this);
+        disconnect.setText("Konto trennen");
+        disconnect.setOnClickListener(view -> {
+            savedConnection.delete();
+            message.setText("Drive-Verbindung auf diesem TV getrennt.");
+            showConnectionButtons();
+            connect.requestFocus();
+        });
+        layout.addView(disconnect);
         setContentView(layout);
+        showConnectionButtons();
         connect.requestFocus();
     }
 
     private void startConnection() {
         connect.setEnabled(false);
-        message.setText("Gerätecode wird angefordert…");
+        disconnect.setEnabled(false);
+        message.setText("Google Drive wird vorbereitet…");
         worker.execute(() -> {
             try {
                 String settings = readSetting("tubeflow-tv-pilot-client");
@@ -66,7 +84,19 @@ public final class TubeFlowSyncActivity extends Activity {
                     return;
                 }
                 String[] credentials = settings.split("\n", 2);
-                TubeFlowDeviceAuth auth = new TubeFlowDeviceAuth(credentials[0].trim(), credentials[1].trim());
+                String clientId = credentials[0].trim();
+                TubeFlowDeviceAuth auth = new TubeFlowDeviceAuth(clientId, credentials[1].trim());
+                JSONObject connection = readConnection();
+                if (connection != null && clientId.equals(connection.optString("clientId"))) {
+                    String accessToken = auth.refresh(connection.getString("refreshToken"));
+                    if (accessToken != null) {
+                        loadGroups(accessToken, connection.getString("accountId"));
+                        return;
+                    }
+                    savedConnection.delete();
+                    update("Die Google-Freigabe ist abgelaufen. Verbinde dein Konto erneut.", true);
+                    return;
+                }
                 TubeFlowDeviceAuth.DeviceCode code = auth.begin();
                 update("Öffne am Handy oder Computer:\n" + code.verificationUrl
                         + "\n\nCode: " + code.userCode + "\n\nWarte hier auf die Bestätigung.", false);
@@ -74,18 +104,49 @@ public final class TubeFlowSyncActivity extends Activity {
                 if (token == null) {
                     return;
                 }
-                update("Pilotdatei wird gesucht…", false);
                 String account = TubeFlowDriveReader.accountId(token.accessToken);
-                JSONObject snapshot = TubeFlowDriveReader.readSnapshot(token.accessToken, account);
-                if (snapshot == null) {
-                    update("Noch keine Pilotdatei gefunden. Prüfe das Google-Konto und die Übertragung aus Chrome.", true);
-                    return;
-                }
-                runOnUiThread(() -> showPreview(snapshot));
+                saveConnection(new JSONObject().put("clientId", clientId)
+                        .put("accountId", account).put("refreshToken", token.refreshToken));
+                loadGroups(token.accessToken, account);
             } catch (Exception error) {
                 update("Die Verbindung oder der Drive-Abruf ist fehlgeschlagen. Prüfe das Konto und versuche es erneut.", true);
             }
         });
+    }
+
+    private void loadGroups(String accessToken, String account) throws Exception {
+        update("Pilotdatei wird gesucht…", false);
+        JSONObject snapshot = TubeFlowDriveReader.readSnapshot(accessToken, account);
+        if (snapshot == null) {
+            update("Noch keine Pilotdatei gefunden. Prüfe das Google-Konto und die Übertragung aus Chrome.", true);
+            return;
+        }
+        runOnUiThread(() -> showPreview(snapshot));
+    }
+
+    private JSONObject readConnection() throws Exception {
+        if (!savedConnection.getBaseFile().isFile()) {
+            return null;
+        }
+        return new JSONObject(new String(savedConnection.readFully(), StandardCharsets.UTF_8));
+    }
+
+    private void saveConnection(JSONObject connection) throws IOException {
+        FileOutputStream out = savedConnection.startWrite();
+        try {
+            out.write(connection.toString().getBytes(StandardCharsets.UTF_8));
+            savedConnection.finishWrite(out);
+        } catch (IOException error) {
+            savedConnection.failWrite(out);
+            throw error;
+        }
+    }
+
+    private void showConnectionButtons() {
+        boolean connected = savedConnection.getBaseFile().isFile();
+        connect.setText(connected ? "Gruppen abgleichen" : "Google-Konto verbinden");
+        disconnect.setVisibility(connected ? View.VISIBLE : View.GONE);
+        disconnect.setEnabled(connected);
     }
 
     private TubeFlowDeviceAuth.TokenResult awaitAuthorization(TubeFlowDeviceAuth auth,
@@ -122,10 +183,17 @@ public final class TubeFlowSyncActivity extends Activity {
             if (group != null) preview.append("\n").append(group.optString("name"));
         }
         if (groups.length() > 12) preview.append("\n…");
-        update("Pilotdatei gefunden. Neue Kanäle werden zu bestehenden Gruppen hinzugefügt.", true);
-        new AlertDialog.Builder(this).setTitle("Gruppen aus Drive übernehmen?")
+        message.setText("Pilotdatei gefunden. Neue Kanäle werden zu bestehenden Gruppen hinzugefügt.");
+        AlertDialog previewDialog = new AlertDialog.Builder(this).setTitle("Gruppen aus Drive übernehmen?")
                 .setMessage(preview).setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton("Übernehmen", (dialog, button) -> applySnapshot(snapshot)).show();
+                .setPositiveButton("Übernehmen", (dialog, button) -> applySnapshot(snapshot)).create();
+        previewDialog.setOnDismissListener(dialog -> {
+            if (connect.getVisibility() == View.VISIBLE) {
+                showConnectionButtons();
+                connect.setEnabled(true);
+            }
+        });
+        previewDialog.show();
     }
 
     private void applySnapshot(JSONObject snapshot) {
@@ -151,6 +219,7 @@ public final class TubeFlowSyncActivity extends Activity {
                 + " · Kanäle ohne gültige ID: " + result.unresolved
                 + "\n\nDeine Gruppen findest du unter „Mein TV“.");
         connect.setVisibility(View.GONE);
+        disconnect.setVisibility(View.GONE);
         close.setText("Fertig");
         close.requestFocus();
     }
@@ -174,6 +243,9 @@ public final class TubeFlowSyncActivity extends Activity {
             if (!isFinishing() && !isDestroyed()) {
                 message.setText(text);
                 connect.setEnabled(enabled);
+                if (enabled) {
+                    showConnectionButtons();
+                }
             }
         });
     }
