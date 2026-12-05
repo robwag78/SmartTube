@@ -15,6 +15,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.BrowsePresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu.providers.channelgroup.ChannelGroupServiceWrapper;
 import com.liskovsoft.mediaserviceinterfaces.data.ItemGroup;
+import com.liskovsoft.smartyoutubetv2.common.utils.TubeFlowDriveReader.GroupBackup;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -26,6 +27,7 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -115,13 +117,60 @@ public final class TubeFlowSyncActivity extends Activity {
     }
 
     private void loadGroups(String accessToken, String account) throws Exception {
-        update("Pilotdatei wird gesucht…", false);
+        update("Gruppenstände in Google Drive werden gesucht…", false);
+        List<GroupBackup> backups = TubeFlowDriveReader.listGroupBackups(accessToken, account);
+        if (backups.isEmpty()) {
+            loadPilotGroups(accessToken, account);
+            return;
+        }
+        runOnUiThread(() -> chooseGroupBackup(backups, accessToken, account));
+    }
+
+    private void chooseGroupBackup(List<GroupBackup> backups, String accessToken, String account) {
+        if (isFinishing() || isDestroyed()) return;
+        String[] labels = new String[backups.size() + 1];
+        for (int i = 0; i < backups.size(); i++) {
+            GroupBackup backup = backups.get(i);
+            String device = "Home".equals(backup.device) ? "Zuhause" : "Arbeit";
+            String date = backup.createdTime.length() >= 10 ? " · " + backup.createdTime.substring(0, 10) : "";
+            labels[i] = device + date;
+        }
+        labels[backups.size()] = "Bisherige TV-Pilotdatei";
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle("Gruppenstand auswählen")
+                .setItems(labels, (ignored, selected) -> {
+                    update("Gruppen werden geladen…", false);
+                    worker.execute(() -> {
+                        try {
+                            if (selected == backups.size()) {
+                                loadPilotGroups(accessToken, account);
+                            } else {
+                                JSONObject snapshot = TubeFlowDriveReader.readGroupBackup(accessToken, backups.get(selected));
+                                runOnUiThread(() -> showPreview(snapshot, labels[selected]));
+                            }
+                        } catch (Exception error) {
+                            update("Dieser Gruppenstand konnte nicht geladen werden.", true);
+                        }
+                    });
+                })
+                .setNegativeButton(android.R.string.cancel, (ignored, button) -> restoreConnectionButtons())
+                .create();
+        dialog.setOnCancelListener(ignored -> restoreConnectionButtons());
+        dialog.show();
+    }
+
+    private void restoreConnectionButtons() {
+        showConnectionButtons();
+        connect.setEnabled(true);
+        connect.requestFocus();
+    }
+
+    private void loadPilotGroups(String accessToken, String account) throws Exception {
         JSONObject snapshot = TubeFlowDriveReader.readSnapshot(accessToken, account);
         if (snapshot == null) {
             update("Noch keine Pilotdatei gefunden. Prüfe das Google-Konto und die Übertragung aus Chrome.", true);
             return;
         }
-        runOnUiThread(() -> showPreview(snapshot));
+        runOnUiThread(() -> showPreview(snapshot, "TV-Pilotdatei"));
     }
 
     private JSONObject readConnection() throws Exception {
@@ -168,7 +217,7 @@ public final class TubeFlowSyncActivity extends Activity {
         return null;
     }
 
-    private void showPreview(JSONObject snapshot) {
+    private void showPreview(JSONObject snapshot, String source) {
         if (isFinishing() || isDestroyed()) return;
         JSONArray groups = snapshot.optJSONArray("groups");
         JSONObject channels = snapshot.optJSONObject("channels");
@@ -183,14 +232,13 @@ public final class TubeFlowSyncActivity extends Activity {
             if (group != null) preview.append("\n").append(group.optString("name"));
         }
         if (groups.length() > 12) preview.append("\n…");
-        message.setText("Pilotdatei gefunden. Neue Kanäle werden zu bestehenden Gruppen hinzugefügt.");
+        message.setText(source + " gefunden. Neue Kanäle werden zu bestehenden Gruppen hinzugefügt.");
         AlertDialog previewDialog = new AlertDialog.Builder(this).setTitle("Gruppen aus Drive übernehmen?")
                 .setMessage(preview).setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton("Übernehmen", (dialog, button) -> applySnapshot(snapshot)).create();
         previewDialog.setOnDismissListener(dialog -> {
             if (connect.getVisibility() == View.VISIBLE) {
-                showConnectionButtons();
-                connect.setEnabled(true);
+                restoreConnectionButtons();
             }
         });
         previewDialog.show();

@@ -2,27 +2,23 @@ package com.liskovsoft.smartyoutubetv2.tv.ui.browse.video;
 
 import android.content.Context;
 import android.graphics.Typeface;
-import android.os.Build;
 import android.os.Bundle;
 import android.text.TextUtils;
-import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.bumptech.glide.Glide;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.BrowsePresenter;
+import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.tv.ui.browse.TubeFlowBrowseStyle;
 
@@ -40,11 +36,7 @@ public final class TubeFlowGroupsFragment extends VideoGridFragment {
     private LinearLayout topicRow;
     private HorizontalScrollView topicScroll;
     private TextView title;
-    private FrameLayout feature;
-    private TextView featureTitle;
-    private TextView play;
-    private ImageView artwork;
-    private Video featuredVideo;
+    private Video lastTopic;
     private Video requestedFocus;
 
     @Override
@@ -70,53 +62,32 @@ public final class TubeFlowGroupsFragment extends VideoGridFragment {
         page.addView(topicScroll, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        feature = createFeature(context);
-        LinearLayout.LayoutParams featureParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(context, 84));
-        featureParams.bottomMargin = dp(context, 6);
-        page.addView(feature, featureParams);
         page.addView(grid, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
         renderTopics();
-        renderFeature();
         return page;
     }
 
-    private FrameLayout createFeature(Context context) {
-        FrameLayout hero = new FrameLayout(context);
-        hero.setBackground(TubeFlowBrowseStyle.background(context, TubeFlowBrowseStyle.SELECTED, 14, false));
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            hero.setClipToOutline(true);
-        }
-        LinearLayout strip = new LinearLayout(context);
-        strip.setGravity(Gravity.CENTER_VERTICAL);
-        int inset = dp(context, 10);
-        strip.setPadding(inset, inset, inset, inset);
-        hero.addView(strip, new FrameLayout.LayoutParams(-1, -1));
-
-        artwork = new ImageView(context);
-        artwork.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        artwork.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        LinearLayout.LayoutParams artworkParams = new LinearLayout.LayoutParams(dp(context, 116), -1);
-        artworkParams.setMarginEnd(dp(context, 12));
-        strip.addView(artwork, artworkParams);
-
-        featureTitle = text(context, 19, TubeFlowBrowseStyle.TEXT);
-        featureTitle.setTypeface(null, Typeface.BOLD);
-        featureTitle.setMaxLines(2);
-        featureTitle.setEllipsize(TextUtils.TruncateAt.END);
-        strip.addView(featureTitle, new LinearLayout.LayoutParams(0, -2, 1));
-
-        play = control(context, getString(R.string.tubeflow_feature_play), true);
-        LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(-2, -2);
-        buttonParams.setMarginStart(dp(context, 8));
-        strip.addView(play, buttonParams);
-        play.setOnKeyListener(this::moveDownToVideos);
-        play.setOnClickListener(view -> {
-            if (featuredVideo != null) {
-                BrowsePresenter.instance(requireContext()).onVideoItemClicked(featuredVideo);
+    @Override
+    public void onViewCreated(@NonNull View view, @Nullable Bundle state) {
+        super.onViewCreated(view, state);
+        getBrowseGrid().setOnKeyInterceptListener(event -> {
+            if (event.getKeyCode() != KeyEvent.KEYCODE_DPAD_UP
+                    || event.getAction() != KeyEvent.ACTION_DOWN || controls.isEmpty()) {
+                return false;
             }
+            Context context = requireContext();
+            int columns = GridFragmentHelper.getMaxColsNum(context, R.dimen.card_width,
+                    MainUIData.instance(context).getVideoGridScale());
+            int position = getSelectedPosition();
+            if (position < 0 || position >= columns) {
+                return false;
+            }
+            View target = controls.get(lastTopic);
+            if (target == null) {
+                target = controls.values().iterator().next();
+            }
+            return target.requestFocus(View.FOCUS_UP);
         });
-        return hero;
     }
 
     @Override
@@ -126,21 +97,10 @@ public final class TubeFlowGroupsFragment extends VideoGridFragment {
             sectionTitle = group.getTitle();
             topics.clear();
             topics.addAll(group.getVideos());
-            featuredVideo = null;
             renderTopics();
-            renderFeature();
             return;
         }
 
-        if (featuredVideo == null && !group.isEmpty() && group.getAction() == VideoGroup.ACTION_APPEND) {
-            for (Video video : group.getVideos()) {
-                if (!Video.isEmpty(video)) {
-                    featuredVideo = video;
-                    renderFeature();
-                    break;
-                }
-            }
-        }
         super.update(group);
     }
 
@@ -161,13 +121,16 @@ public final class TubeFlowGroupsFragment extends VideoGridFragment {
                     label = label.substring(separator + 3);
                 }
             }
-            TextView chip = control(requireContext(), label, false);
+            TextView chip = control(requireContext(), label);
             chip.setSelected(BrowsePresenter.TUBEFLOW_FOR_YOU.equals(topic.channelGroupId));
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-2, -2);
             params.setMarginEnd(dp(requireContext(), 7));
             topicRow.addView(chip, params);
             controls.put(topic, chip);
             chip.setOnKeyListener(this::navigateTopics);
+            chip.setOnFocusChangeListener((view, hasFocus) -> {
+                if (hasFocus) lastTopic = topic;
+            });
             chip.setOnClickListener(view -> BrowsePresenter.instance(requireContext()).onVideoItemClicked(topic));
             chip.setOnLongClickListener(view -> {
                 BrowsePresenter.instance(requireContext()).onVideoItemLongClicked(topic);
@@ -184,7 +147,7 @@ public final class TubeFlowGroupsFragment extends VideoGridFragment {
             return false;
         }
         if (keyCode != KeyEvent.KEYCODE_DPAD_LEFT && keyCode != KeyEvent.KEYCODE_DPAD_RIGHT) {
-            return moveDownToVideos(view, keyCode, event);
+            return moveDownToVideos(keyCode, event);
         }
 
         int index = topicRow.indexOfChild(view);
@@ -198,27 +161,12 @@ public final class TubeFlowGroupsFragment extends VideoGridFragment {
         return false;
     }
 
-    private boolean moveDownToVideos(View view, int keyCode, KeyEvent event) {
+    private boolean moveDownToVideos(int keyCode, KeyEvent event) {
         if (keyCode != KeyEvent.KEYCODE_DPAD_DOWN || event.getAction() != KeyEvent.ACTION_DOWN
                 || getBrowseGrid() == null || super.isEmpty()) {
             return false;
         }
-        if (view != play && featuredVideo != null && play != null && play.requestFocus()) {
-            return true;
-        }
         return getBrowseGrid().requestFocus(View.FOCUS_DOWN);
-    }
-
-    private void renderFeature() {
-        if (feature == null) {
-            return;
-        }
-        feature.setVisibility(featuredVideo == null ? View.GONE : View.VISIBLE);
-        Glide.with(artwork).clear(artwork);
-        if (featuredVideo != null) {
-            featureTitle.setText(featuredVideo.getTitle());
-            Glide.with(artwork).load(featuredVideo.getCardImageUrl()).into(artwork);
-        }
     }
 
     @Override
@@ -238,10 +186,8 @@ public final class TubeFlowGroupsFragment extends VideoGridFragment {
     public void clear() {
         super.clear();
         topics.clear();
-        featuredVideo = null;
         requestedFocus = null;
         renderTopics();
-        renderFeature();
     }
 
     @Override
@@ -251,16 +197,9 @@ public final class TubeFlowGroupsFragment extends VideoGridFragment {
 
     @Override
     public void onDestroyView() {
-        if (artwork != null) {
-            Glide.with(artwork).clear(artwork);
-        }
         controls.clear();
         topicRow = null;
         topicScroll = null;
-        artwork = null;
-        feature = null;
-        featureTitle = null;
-        play = null;
         title = null;
         super.onDestroyView();
     }
@@ -272,8 +211,8 @@ public final class TubeFlowGroupsFragment extends VideoGridFragment {
         return view;
     }
 
-    private static TextView control(Context context, String label, boolean primary) {
-        TextView view = text(context, 16, primary ? TubeFlowBrowseStyle.PANEL : TubeFlowBrowseStyle.TEXT);
+    private static TextView control(Context context, String label) {
+        TextView view = text(context, 16, TubeFlowBrowseStyle.TEXT);
         view.setText(label);
         view.setSingleLine(true);
         view.setEllipsize(TextUtils.TruncateAt.END);
@@ -281,7 +220,7 @@ public final class TubeFlowGroupsFragment extends VideoGridFragment {
         view.setPadding(dp(context, 12), dp(context, 7), dp(context, 12), dp(context, 7));
         view.setFocusable(true);
         view.setClickable(true);
-        view.setBackground(TubeFlowBrowseStyle.control(context, false, primary));
+        view.setBackground(TubeFlowBrowseStyle.control(context, false, false));
         return view;
     }
 }
