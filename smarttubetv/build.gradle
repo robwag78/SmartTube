@@ -164,8 +164,8 @@ android {
         }
         ststable {
             applicationId "org.tubeflow.tv"
-            versionName "0.1.16"
-            versionCode 17
+            versionName "0.1.17"
+            versionCode 18
             targetSdkVersion project.properties.compileSdkVersion
         }
         stfdroid {

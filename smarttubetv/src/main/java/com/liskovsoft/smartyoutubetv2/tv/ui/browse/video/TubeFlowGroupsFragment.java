@@ -162,11 +162,12 @@ public final class TubeFlowGroupsFragment extends VideoGridFragment {
                 }
             }
             TextView chip = control(requireContext(), label, false);
+            chip.setSelected(BrowsePresenter.TUBEFLOW_FOR_YOU.equals(topic.channelGroupId));
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-2, -2);
             params.setMarginEnd(dp(requireContext(), 7));
             topicRow.addView(chip, params);
             controls.put(topic, chip);
-            chip.setOnKeyListener(this::moveDownToVideos);
+            chip.setOnKeyListener(this::navigateTopics);
             chip.setOnClickListener(view -> BrowsePresenter.instance(requireContext()).onVideoItemClicked(topic));
             chip.setOnLongClickListener(view -> {
                 BrowsePresenter.instance(requireContext()).onVideoItemLongClicked(topic);
@@ -176,6 +177,25 @@ public final class TubeFlowGroupsFragment extends VideoGridFragment {
         if (requestedFocus != null) {
             selectItem(requestedFocus);
         }
+    }
+
+    private boolean navigateTopics(View view, int keyCode, KeyEvent event) {
+        if (event.getAction() != KeyEvent.ACTION_DOWN) {
+            return false;
+        }
+        if (keyCode != KeyEvent.KEYCODE_DPAD_LEFT && keyCode != KeyEvent.KEYCODE_DPAD_RIGHT) {
+            return moveDownToVideos(view, keyCode, event);
+        }
+
+        int index = topicRow.indexOfChild(view);
+        boolean towardLeft = keyCode == KeyEvent.KEYCODE_DPAD_LEFT;
+        boolean rtl = topicRow.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+        int nextIndex = index + (towardLeft != rtl ? -1 : 1);
+        if (index >= 0 && nextIndex >= 0 && nextIndex < topicRow.getChildCount()) {
+            View next = topicRow.getChildAt(nextIndex);
+            return next.requestFocus(towardLeft ? View.FOCUS_LEFT : View.FOCUS_RIGHT);
+        }
+        return false;
     }
 
     private boolean moveDownToVideos(View view, int keyCode, KeyEvent event) {
