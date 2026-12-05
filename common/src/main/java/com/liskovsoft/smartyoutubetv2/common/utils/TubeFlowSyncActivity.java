@@ -249,6 +249,7 @@ public final class TubeFlowSyncActivity extends Activity {
             ChannelGroupServiceWrapper service = ChannelGroupServiceWrapper.instance(this);
             TubeFlowGroupImport.Result result = TubeFlowGroupImport.mergeStream(
                     new ByteArrayInputStream(snapshot.toString().getBytes(StandardCharsets.UTF_8)), service);
+            TubeFlowGroupImport.saveRules(this, result);
             BrowsePresenter presenter = BrowsePresenter.instance(this);
             for (ItemGroup group : result.groups) presenter.pinItem(Video.from(group));
             showImportResult(result);
@@ -263,6 +264,7 @@ public final class TubeFlowSyncActivity extends Activity {
                 + " · Aktualisiert: " + result.updated
                 + " · Unverändert: " + result.existing
                 + "\nNeue Kanäle in bestehenden Gruppen: " + result.addedChannels
+                + "\nSmart Filters aus diesem Backup: " + result.activeRules
                 + "\nLeere Gruppen: " + result.empty
                 + " · Kanäle ohne gültige ID: " + result.unresolved
                 + "\n\nDeine Gruppen findest du unter „Mein TV“.");

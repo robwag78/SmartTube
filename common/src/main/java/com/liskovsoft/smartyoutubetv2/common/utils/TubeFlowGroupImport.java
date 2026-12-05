@@ -1,5 +1,8 @@
 package com.liskovsoft.smartyoutubetv2.common.utils;
 
+import android.content.Context;
+import android.content.SharedPreferences;
+
 import com.liskovsoft.mediaserviceinterfaces.data.ItemGroup;
 import com.liskovsoft.mediaserviceinterfaces.data.ItemGroup.Item;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu.providers.channelgroup.ChannelGroupServiceWrapper;
@@ -25,11 +28,14 @@ public final class TubeFlowGroupImport {
 
     public static final class Result {
         public final List<ItemGroup> groups = new ArrayList<>();
+        final Map<String, JSONArray> rulesByLocalGroup = new LinkedHashMap<>();
+        public int activeRules;
         public int unresolved, empty, existing, updated, addedChannels;
     }
 
     private static final class Group {
         String name, parent, path;
+        JSONArray rules;
         final Map<String, Item> channels = new LinkedHashMap<>();
     }
 
@@ -84,6 +90,7 @@ public final class TubeFlowGroupImport {
         JSONObject channels = root.getJSONObject("channels");
         Map<String, Group> groups = new LinkedHashMap<>();
         Set<String> titles = new HashSet<>();
+        JSONObject browserRules = mergeExisting ? root.optJSONObject("tfLabsRulesV1") : null;
         Result result = new Result();
         if (array.length() > 1000 || channels.length() > 20000)
             throw new IllegalArgumentException("Too many groups or channels");
@@ -99,6 +106,16 @@ public final class TubeFlowGroupImport {
         for (String id : groups.keySet()) {
             Group g = groups.get(id);
             g.path = path(id, groups);
+            if (browserRules != null) {
+                g.rules = new JSONArray();
+                JSONArray source = browserRules.optJSONArray(id);
+                if (source != null) {
+                    for (int i = 0; i < Math.min(source.length(), 100); i++) {
+                        JSONObject rule = source.optJSONObject(i);
+                        if (rule != null && !rule.optString("name").trim().isEmpty()) g.rules.put(rule);
+                    }
+                }
+            }
             if (!titles.add(g.path)) throw new IllegalArgumentException("Duplicate group path: " + g.path);
         }
         for (Iterator<String> it = channels.keys(); it.hasNext();) {
@@ -130,6 +147,7 @@ public final class TubeFlowGroupImport {
         for (Group g : ordered) {
             ItemGroup current = service.findChannelGroupByTitle(g.path);
             if (current != null) {
+                rememberRules(result, current, g.rules);
                 if (!mergeExisting || !mergeChannels(service, current, g.channels, result)) {
                     result.existing++;
                 }
@@ -139,8 +157,37 @@ public final class TubeFlowGroupImport {
             ItemGroup target = service.createChannelGroup(g.path, null, new ArrayList<>(g.channels.values()));
             service.addChannelGroup(target);
             result.groups.add(target);
+            rememberRules(result, target, g.rules);
         }
         return result;
+    }
+
+    private static void rememberRules(Result result, ItemGroup group, JSONArray rules) {
+        if (rules != null && group.getId() != null) {
+            result.rulesByLocalGroup.put(group.getId(), rules);
+            result.activeRules += rules.length();
+        }
+    }
+
+    public static void saveRules(Context context, Result result) {
+        SharedPreferences.Editor editor = rulesPreferences(context).edit();
+        for (Map.Entry<String, JSONArray> entry : result.rulesByLocalGroup.entrySet()) {
+            editor.putString(entry.getKey(), entry.getValue().toString());
+        }
+        editor.apply();
+    }
+
+    public static JSONArray getRules(Context context, String groupId) {
+        if (groupId == null) return new JSONArray();
+        try {
+            return new JSONArray(rulesPreferences(context).getString(groupId, "[]"));
+        } catch (org.json.JSONException ignored) {
+            return new JSONArray();
+        }
+    }
+
+    private static SharedPreferences rulesPreferences(Context context) {
+        return context.getSharedPreferences("tubeflow_group_filter_rules", Context.MODE_PRIVATE);
     }
 
     private static boolean mergeChannels(ChannelGroupServiceWrapper service, ItemGroup group,

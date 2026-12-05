@@ -67,10 +67,12 @@ public final class TubeFlowDriveReader {
                 || !"groups".equals(envelope.optString("kind"))) {
             throw new JSONException("Unsupported TubeFlow groups backup.");
         }
-        JSONObject state = envelope.getJSONObject("data").getJSONObject("tubeflow");
+        JSONObject data = envelope.getJSONObject("data");
+        JSONObject state = data.getJSONObject("tubeflow");
         return new JSONObject().put("format", "tubeflow-groups-v1")
                 .put("groups", state.getJSONArray("groups"))
-                .put("channels", state.getJSONObject("channels"));
+                .put("channels", state.getJSONObject("channels"))
+                .put("tfLabsRulesV1", data.optJSONObject("tfLabsRulesV1"));
     }
 
     private static void requireAccount(String accessToken, String expectedAccountId) throws IOException, JSONException {

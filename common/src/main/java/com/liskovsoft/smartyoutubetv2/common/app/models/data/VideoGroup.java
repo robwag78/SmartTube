@@ -184,6 +184,13 @@ public class VideoGroup {
         return videoGroup;
     }
 
+    public void applyTubeFlowFeed(TubeFlowFeed feed, boolean mix) {
+        if (mVideos != null) {
+            mVideos = new ArrayList<>(mVideos);
+            feed.apply(mVideos, mix);
+        }
+    }
+
     public List<Video> getVideos() {
         // NOTE: Don't make the collection read only
         // The collection will be filtered inside VideoGroupObjectAdapter

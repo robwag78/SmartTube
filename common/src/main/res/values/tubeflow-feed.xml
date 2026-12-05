@@ -1,0 +1,16 @@
+<resources>
+    <string name="tubeflow_last_24">Last 24 hours</string>
+    <string name="tubeflow_last_3">Last 3 days</string>
+    <string name="tubeflow_last_7">Last 7 days</string>
+    <string name="tubeflow_order_auto">Automatic</string>
+    <string name="tubeflow_order_newest">Newest first</string>
+    <string name="tubeflow_order_views">Most viewed</string>
+    <string name="tubeflow_order_mix">Topic mix</string>
+    <string name="tubeflow_filter_short">Under 10 min.</string>
+    <string name="tubeflow_filter_period">Time range</string>
+    <string name="tubeflow_filter_order">Sort order</string>
+    <string name="tubeflow_filter_rules">Smart Filters</string>
+    <string name="tubeflow_filter_reset">Reset all filters</string>
+    <string name="tubeflow_filter_no_rules">Open a group with saved browser filters and sync your groups from Drive if needed.</string>
+    <string name="tubeflow_feed_count">%1$d videos loaded</string>
+</resources>

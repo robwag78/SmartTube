@@ -23,8 +23,11 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.data.BrowseSection;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Playlist;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.SettingsGroup;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.SettingsItem;
+import com.liskovsoft.smartyoutubetv2.common.app.models.data.TubeFlowFeed;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.TubeFlowRecentMix;
-import com.liskovsoft.smartyoutubetv2.common.app.models.data.TubeFlowVideoKind;
+import com.liskovsoft.smartyoutubetv2.common.utils.TubeFlowGroupImport;
+import org.json.JSONArray;
+import org.json.JSONObject;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup;
 import com.liskovsoft.smartyoutubetv2.common.app.models.errors.CategoryEmptyError;
@@ -88,7 +91,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     private Video mTubeFlowFocus;
     private boolean mTubeFlowUnwatchedOnly;
     private boolean mTubeFlowHighlightsFirst;
-    private boolean mTubeFlowHighlightsOnly;
+    private final Map<String, TubeFlowFeed> mTubeFlowFeeds = new HashMap<>();
     private final AppDataSourceManager mDataSourcePresenter;
     private final BrowseProcessorManager mBrowseProcessor;
     private final List<Disposable> mActions;
@@ -398,7 +401,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         if (current != null || !sources.isEmpty()) {
             Video filter = new Video();
             filter.title = getContext().getString(R.string.tubeflow_video_filter_label,
-                    getContext().getString(tubeFlowFilterOptions()[tubeFlowFilterSelection()]));
+                    tubeFlowFeedLabel(current));
             filter.channelGroupId = TUBEFLOW_FILTER;
             cards.add(current == null ? cards.size() : 1, filter);
         }
@@ -463,14 +466,16 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
                         }
                         VideoGroup feed = VideoGroup.from(result.second, section);
                         rememberTubeFlowThumbnail(sources.get(result.first), feed);
-                        applyTubeFlowVideoOptions(feed, section);
                         feeds.add(feed.getVideos());
                     }
                     if (feeds.isEmpty() && !results.isEmpty()) {
                         onTubeFlowGroupLoadFailed();
                         return;
                     }
-                    VideoGroup mix = VideoGroup.from(TubeFlowRecentMix.mix(feeds, TUBEFLOW_PREVIEW_LIMIT), section);
+                    List<Video> candidates = TubeFlowRecentMix.mix(feeds, Integer.MAX_VALUE);
+                    tubeFlowFeed(null).apply(candidates, true);
+                    VideoGroup mix = VideoGroup.from(new ArrayList<>(candidates.subList(0,
+                            Math.min(candidates.size(), TUBEFLOW_PREVIEW_LIMIT))), section);
                     mix.setTitle(getContext().getString(R.string.tubeflow_groups_for_you));
                     showTubeFlowVideos(mix);
                 }, error -> onTubeFlowGroupLoadFailed()));
@@ -486,7 +491,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
             getView().showProgressBar(false);
             VideoGroup videos = VideoGroup.from(mediaGroup, section);
             rememberTubeFlowThumbnail(source, videos);
-            applyTubeFlowVideoOptions(videos, section);
+            videos.applyTubeFlowFeed(tubeFlowFeed(source), false);
             showTubeFlowVideos(videos);
         }, error -> onTubeFlowGroupLoadFailed(), () -> {
             if (getView() != null) {
@@ -499,7 +504,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         if (!videos.isEmpty()) {
             getView().updateSection(videos);
             mBrowseProcessor.process(videos);
-        } else if (mTubeFlowUnwatchedOnly || mTubeFlowHighlightsOnly) {
+        } else {
             MessageHelpers.showMessage(getContext(), R.string.tubeflow_no_matching_group_videos);
         }
     }
@@ -528,35 +533,123 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         }
     }
 
-    private int[] tubeFlowFilterOptions() {
-        return new int[]{ R.string.tubeflow_group_filter_all, R.string.tubeflow_group_filter_unwatched,
-                R.string.tubeflow_group_filter_highlights };
+    private Video tubeFlowCurrentGroup() {
+        return mTubeFlowTrail.isEmpty() ? null : mTubeFlowTrail.get(mTubeFlowTrail.size() - 1);
     }
 
-    private int tubeFlowFilterSelection() {
-        if (mTubeFlowHighlightsOnly) {
-            return 2;
+    private TubeFlowFeed tubeFlowFeed(Video group) {
+        String key = group == null ? TUBEFLOW_FOR_YOU : group.channelGroupId;
+        TubeFlowFeed options = mTubeFlowFeeds.get(key);
+        if (options == null) {
+            options = new TubeFlowFeed();
+            mTubeFlowFeeds.put(key, options);
         }
-        return mTubeFlowUnwatchedOnly ? 1 : 0;
+        return options;
+    }
+
+    private String[] tubeFlowPeriodLabels() {
+        return new String[]{getContext().getString(R.string.tubeflow_group_filter_all),
+                getContext().getString(R.string.tubeflow_last_24),
+                getContext().getString(R.string.tubeflow_last_3),
+                getContext().getString(R.string.tubeflow_last_7)};
+    }
+
+    private String[] tubeFlowOrderLabels() {
+        return new String[]{getContext().getString(R.string.tubeflow_order_auto),
+                getContext().getString(R.string.tubeflow_order_newest),
+                getContext().getString(R.string.tubeflow_order_views),
+                getContext().getString(R.string.tubeflow_order_mix)};
+    }
+
+    private String tubeFlowFeedLabel(Video group) {
+        TubeFlowFeed feed = tubeFlowFeed(group);
+        String order = tubeFlowOrderLabels()[feed.sort != 0 ? feed.sort : feed.hours != 0 ? 2 : group == null ? 3 : 1];
+        List<String> labels = new ArrayList<>();
+        labels.add(order);
+        if (feed.hours > 0) labels.add(tubeFlowPeriodLabels()[feed.hours == 24 ? 1 : feed.hours == 72 ? 2 : 3]);
+        if (feed.unwatched) labels.add(getContext().getString(R.string.tubeflow_group_filter_unwatched));
+        if (feed.shortOnly) labels.add(getContext().getString(R.string.tubeflow_filter_short));
+        if (feed.rule != null) labels.add(feed.rule.optString("name"));
+        return TextUtils.join(" · ", labels);
+    }
+
+    private void applyTubeFlowFeedChange(Video filter) {
+        mTubeFlowFocus = filter;
+        updateCurrentSection();
     }
 
     private void showTubeFlowFilter(Video filter) {
-        int[] options = tubeFlowFilterOptions();
-        String[] labels = new String[options.length];
-        for (int i = 0; i < options.length; i++) {
-            labels[i] = getContext().getString(options[i]);
-        }
+        Video group = tubeFlowCurrentGroup();
+        TubeFlowFeed feed = tubeFlowFeed(group);
+        JSONArray rules = TubeFlowGroupImport.getRules(getContext(), group == null ? null : group.channelGroupId);
+        String[] options = new String[]{
+                getContext().getString(R.string.tubeflow_filter_period),
+                getContext().getString(R.string.tubeflow_filter_order),
+                getContext().getString(R.string.tubeflow_group_filter_unwatched) + (feed.unwatched ? " ✓" : ""),
+                getContext().getString(R.string.tubeflow_filter_short) + (feed.shortOnly ? " ✓" : ""),
+                getContext().getString(R.string.tubeflow_filter_rules)
+                        + (feed.rule == null ? "" : " · " + feed.rule.optString("name")),
+                getContext().getString(R.string.tubeflow_filter_reset)};
         new AlertDialog.Builder(getContext())
-                .setTitle(R.string.tubeflow_group_filter_title)
-                .setSingleChoiceItems(labels, tubeFlowFilterSelection(), (dialog, selected) -> {
-                    dialog.dismiss();
-                    mTubeFlowUnwatchedOnly = selected == 1;
-                    mTubeFlowHighlightsOnly = selected == 2;
-                    mTubeFlowFocus = filter;
-                    updateCurrentSection();
-                })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setTitle(tubeFlowFeedLabel(group))
+                .setItems(options, (dialog, selected) -> {
+                    switch (selected) {
+                        case 0:
+                            new AlertDialog.Builder(getContext()).setTitle(options[0])
+                                    .setItems(tubeFlowPeriodLabels(), (child, choice) -> {
+                                        feed.hours = new int[]{0, 24, 72, 168}[choice];
+                                        feed.sort = 0;
+                                        applyTubeFlowFeedChange(filter);
+                                    }).setNegativeButton(android.R.string.cancel, null).show();
+                            break;
+                        case 1:
+                            String[] order = tubeFlowOrderLabels();
+                            if (group != null) order = java.util.Arrays.copyOf(order, 3);
+                            new AlertDialog.Builder(getContext()).setTitle(options[1])
+                                    .setItems(order, (child, choice) -> {
+                                        feed.sort = choice;
+                                        applyTubeFlowFeedChange(filter);
+                                    }).setNegativeButton(android.R.string.cancel, null).show();
+                            break;
+                        case 2:
+                            feed.unwatched = !feed.unwatched;
+                            applyTubeFlowFeedChange(filter);
+                            break;
+                        case 3:
+                            feed.shortOnly = !feed.shortOnly;
+                            applyTubeFlowFeedChange(filter);
+                            break;
+                        case 4:
+                            showTubeFlowRules(filter, feed, rules);
+                            break;
+                        case 5:
+                            mTubeFlowFeeds.remove(group == null ? TUBEFLOW_FOR_YOU : group.channelGroupId);
+                            applyTubeFlowFeedChange(filter);
+                            break;
+                        default:
+                            break;
+                    }
+                }).setNegativeButton(android.R.string.cancel, null).show();
+    }
+
+    private void showTubeFlowRules(Video filter, TubeFlowFeed feed, JSONArray rules) {
+        AlertDialog.Builder dialog = new AlertDialog.Builder(getContext())
+                .setTitle(R.string.tubeflow_filter_rules)
+                .setNegativeButton(android.R.string.cancel, null);
+        if (rules.length() == 0 && feed.rule == null) {
+            dialog.setMessage(R.string.tubeflow_filter_no_rules).show();
+            return;
+        }
+        String[] labels = new String[rules.length() + 1];
+        labels[0] = getContext().getString(R.string.tubeflow_group_filter_all);
+        for (int i = 0; i < rules.length(); i++) {
+            JSONObject rule = rules.optJSONObject(i);
+            labels[i + 1] = rule == null ? "" : rule.optString("name");
+        }
+        dialog.setItems(labels, (ignored, choice) -> {
+            feed.rule = choice == 0 ? null : rules.optJSONObject(choice - 1);
+            applyTubeFlowFeedChange(filter);
+        }).show();
     }
 
     public boolean backFromTubeFlowGroup() {
@@ -1585,7 +1678,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
     public void toggleTubeFlowUnwatchedOnly() {
         mTubeFlowUnwatchedOnly = !mTubeFlowUnwatchedOnly;
-        mTubeFlowHighlightsOnly = false;
+
         refresh(false);
     }
 
@@ -1593,16 +1686,16 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         if (section == null || (section.getId() != TUBEFLOW_GROUPS && section.getTubeFlowGroupDepth() < 0) || group.isEmpty()) {
             return;
         }
-        orderTubeFlowVideos(group);
-        boolean highlights = section.getId() == TUBEFLOW_GROUPS && mTubeFlowHighlightsOnly;
-        if (!mTubeFlowUnwatchedOnly && !highlights) {
+        if (section.getId() == TUBEFLOW_GROUPS) {
+            Video source = tubeFlowCurrentGroup();
+            group.applyTubeFlowFeed(tubeFlowFeed(source), source == null);
             return;
         }
-
+        orderTubeFlowVideos(group);
+        if (!mTubeFlowUnwatchedOnly) return;
         List<Video> videos = new ArrayList<>(group.getVideos());
         for (Video video : videos) {
-            if (!video.isContinuation() && ((mTubeFlowUnwatchedOnly && video.percentWatched >= 90)
-                    || (highlights && TubeFlowVideoKind.fromTitle(video.getTitle()) != TubeFlowVideoKind.HIGHLIGHT))) {
+            if (!video.isContinuation() && video.percentWatched >= 90) {
                 group.remove(video);
             }
         }

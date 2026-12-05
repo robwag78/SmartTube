@@ -23,6 +23,8 @@ import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.tv.ui.browse.TubeFlowBrowseStyle;
 
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -36,6 +38,8 @@ public final class TubeFlowGroupsFragment extends VideoGridFragment {
     private LinearLayout topicRow;
     private HorizontalScrollView topicScroll;
     private TextView title;
+    private TextView resultCount;
+    private final Set<String> loadedVideoIds = new HashSet<>();
     private Video lastTopic;
     private Video requestedFocus;
 
@@ -61,6 +65,10 @@ public final class TubeFlowGroupsFragment extends VideoGridFragment {
         topicScroll.addView(topicRow);
         page.addView(topicScroll, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        resultCount = text(context, 15, TubeFlowBrowseStyle.TEXT);
+        page.addView(resultCount);
+        renderResultCount();
 
         page.addView(grid, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
         renderTopics();
@@ -95,13 +103,26 @@ public final class TubeFlowGroupsFragment extends VideoGridFragment {
         if (group.getAction() == VideoGroup.ACTION_REPLACE) {
             super.clear();
             sectionTitle = group.getTitle();
+            loadedVideoIds.clear();
+            renderResultCount();
             topics.clear();
             topics.addAll(group.getVideos());
             renderTopics();
             return;
         }
 
+        for (Video video : group.getVideos()) {
+            if (video.videoId != null && !video.isContinuation()) loadedVideoIds.add(video.videoId);
+        }
+        renderResultCount();
         super.update(group);
+    }
+
+    private void renderResultCount() {
+        if (resultCount != null) {
+            resultCount.setText(getString(com.liskovsoft.smartyoutubetv2.common.R.string.tubeflow_feed_count,
+                    loadedVideoIds.size()));
+        }
     }
 
     private void renderTopics() {
@@ -187,6 +208,8 @@ public final class TubeFlowGroupsFragment extends VideoGridFragment {
         super.clear();
         topics.clear();
         requestedFocus = null;
+        loadedVideoIds.clear();
+        renderResultCount();
         renderTopics();
     }
 
@@ -201,6 +224,7 @@ public final class TubeFlowGroupsFragment extends VideoGridFragment {
         topicRow = null;
         topicScroll = null;
         title = null;
+        resultCount = null;
         super.onDestroyView();
     }
 
