@@ -1,0 +1,126 @@
+name: TubeFlow upstream integration check
+
+on:
+  schedule:
+    - cron: '13,43 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [tubeflow-0.1]
+    paths: ['.github/workflows/tubeflow-upstream.yml', 'tools/tubeflow-core.json']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tubeflow-upstream-check
+  cancel-in-progress: false
+
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout TubeFlow development
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        with:
+          ref: tubeflow-0.1
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Inspect official releases and prepare candidate
+        id: candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          upstream=https://github.com/yuliskov/SmartTube.git
+          api=https://api.github.com/repos/yuliskov/SmartTube
+          base=$(jq -er '.commit | select(test("^[a-f0-9]{40}$"))' tools/tubeflow-core.json)
+          git fetch --no-tags "$upstream" refs/heads/master:refs/remotes/smarttube/master
+          core=$(git rev-parse refs/remotes/smarttube/master)
+          fork=$(git rev-parse HEAD)
+          git merge-base --is-ancestor "$base" "$fork"
+          git merge-base --is-ancestor "$base" "$core"
+          git merge-base --is-ancestor "$base" "$(git merge-base "$fork" "$core")"
+
+          releases="$RUNNER_TEMP/smarttube-releases.json"
+          curl --fail --silent --show-error --retry 2 \
+            -H 'Accept: application/vnd.github+json' "$api/releases?per_page=50" > "$releases"
+          stable=$(jq -r '[.[] | select(.draft == false and .prerelease == false)][0].tag_name // "unknown"' "$releases")
+          beta=$(jq -r '[.[] | select(.draft == false and .prerelease == true)][0].tag_name // "unknown"' "$releases")
+          git log --format='%h %s' "$base..$core" > "$RUNNER_TEMP/smarttube-commits.txt"
+          git diff --name-only "$base" "$fork" | LC_ALL=C sort -u > "$RUNNER_TEMP/tubeflow-paths.txt"
+          git diff --name-only "$base" "$core" | LC_ALL=C sort -u > "$RUNNER_TEMP/smarttube-paths.txt"
+          {
+            printf '### SmartTube upstream\n\n- Stable: `%s`\n- Beta: `%s`\n' "$stable" "$beta"
+            printf -- '- Recorded base: `%s`\n- TubeFlow: `%s`\n- Upstream master: `%s`\n' "$base" "$fork" "$core"
+            printf '\n#### Upstream commits since recorded base\n\n'
+            printf '~~~~text\n'
+            head -60 "$RUNNER_TEMP/smarttube-commits.txt"
+            printf '~~~~\n\n#### Paths touched on both sides\n\n'
+            printf '~~~~text\n'
+            comm -12 "$RUNNER_TEMP/tubeflow-paths.txt" "$RUNNER_TEMP/smarttube-paths.txt" | sed -n '1,80p'
+            printf '~~~~\n'
+            if grep -Ei 'hotfix|security|playback|sabr|auth|sign.?in|buffer' "$RUNNER_TEMP/smarttube-commits.txt" >/dev/null; then
+              printf '\nPriority review suggested by commit subjects. Confirm impact before selecting a release.\n'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          printf 'core=%s\nfork=%s\n' "$core" "$fork" >> "$GITHUB_OUTPUT"
+          if git merge-base --is-ancestor "$core" "$fork"; then
+            printf '\nCurrent TubeFlow already includes upstream master.\n' >> "$GITHUB_STEP_SUMMARY"
+            echo 'build=false' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if ! git merge-tree --write-tree "$fork" "$core" > "$RUNNER_TEMP/tubeflow-merge-report.txt"; then
+            {
+              printf '\n#### Merge blocked\n\n~~~~text\n'
+              head -80 "$RUNNER_TEMP/tubeflow-merge-report.txt"
+              printf '~~~~\n'
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo '::error::Upstream candidate could not be merged. Review the job summary.'
+            exit 1
+          fi
+          git switch --detach "$fork"
+          git -c user.name='TubeFlow CI' -c user.email='tubeflow-ci@users.noreply.github.com' \
+            merge --no-ff --no-edit "$core"
+          echo 'build=true' >> "$GITHUB_OUTPUT"
+
+      - name: Initialize candidate dependencies
+        if: steps.candidate.outputs.build == 'true'
+        run: git submodule update --init --recursive
+
+      - uses: actions/setup-java@be666c2fcd27ec809703dec50e508c2fdc7f6654
+        if: steps.candidate.outputs.build == 'true'
+        with:
+          java-version: '17'
+          distribution: temurin
+
+      - name: Build and verify debug APK
+        if: steps.candidate.outputs.build == 'true'
+        shell: bash
+        env:
+          TUBEFLOW_SHA: ${{ steps.candidate.outputs.fork }}
+          SMARTTUBE_SHA: ${{ steps.candidate.outputs.core }}
+        run: |
+          set -euo pipefail
+          chmod +x gradlew
+          ./gradlew :smarttubetv:assembleStstableDebug --no-daemon
+          apk=$(find smarttubetv/build/outputs/apk/ststable/debug -name '*_universal.apk' -print -quit)
+          test -n "$apk"
+          aapt=$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)
+          "$aapt" dump badging "$apk" > "$RUNNER_TEMP/tubeflow-apk.txt"
+          grep -F "package: name='org.tubeflow.tv'" "$RUNNER_TEMP/tubeflow-apk.txt"
+          "$(dirname "$aapt")/apksigner" verify "$apk"
+          mkdir -p dist
+          cp "$apk" dist/TubeFlow-upstream-candidate-debug.apk
+          printf 'TubeFlow %s\nSmartTube %s\nCandidate %s\n' \
+            "$TUBEFLOW_SHA" "$SMARTTUBE_SHA" "$(git rev-parse HEAD)" > dist/CORE.txt
+          (cd dist && sha256sum *.apk > SHA256SUMS.txt)
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: steps.candidate.outputs.build == 'true'
+        with:
+          name: TubeFlow-upstream-candidate-debug
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7

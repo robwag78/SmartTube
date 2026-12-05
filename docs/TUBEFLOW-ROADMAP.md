@@ -48,3 +48,7 @@ Deck-Sortierung nach Verlauf, Ungelesen-Zähler, Gem Finder und Drive-Sync bleib
 ## Gruppen-Sync als eigener Meilenstein
 
 Nach einem stabilen Dateiimport folgt ein manueller Prototyp mit dediziertem Testkonto. Synchronisiert werden Gruppenhierarchie, Reihenfolge und Kanalmitgliedschaften. Cross-Client-Zugriff auf Drive-Appdaten mit eigenen OAuth-Clients bestätigen. Für automatische Synchronisierung zunächst parallele Bearbeitung, Offline-Wiederverbindung, Löschungen, Kontowechsel und abgebrochene Übertragungen testen. Die vollständige SmartTube-Sicherung bleibt ein eigener Vorgang. Wiedergabeverlauf und Filter sind spätere Themen.
+
+## SmartTube-Upstream prüfen
+
+Der gewählte SmartTube-Core steht in [`tools/tubeflow-core.json`](../tools/tubeflow-core.json). Der [Upstream-Workflow](../.github/workflows/tubeflow-upstream.yml) meldet Stable und Beta, prüft Überschneidungen und Merge-Konflikte und baut einen isolierten Debug-Kandidaten vom offiziellen Hauptzweig. Das Ergebnis dient der technischen Prüfung. Veröffentlichung und Installation benötigen eine eigene Freigabe. Die Zeitplanung verwendet den Standardbranch. Die Projektentscheidungen zu Datenmigrationen, Release-Kanälen und Geräteabnahme werden im privaten TubeFlow HQ geführt.
