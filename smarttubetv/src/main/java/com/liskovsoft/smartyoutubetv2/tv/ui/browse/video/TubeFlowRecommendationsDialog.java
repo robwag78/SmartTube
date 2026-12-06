@@ -43,6 +43,7 @@ public final class TubeFlowRecommendationsDialog extends DialogFragment {
     private MediaGroup source;
     private Disposable pageRequest;
     private boolean loading;
+    private boolean loadAll;
     private final Set<String> seen = new HashSet<>();
     private final Set<String> requestedPages = new HashSet<>();
 
@@ -77,7 +78,14 @@ public final class TubeFlowRecommendationsDialog extends DialogFragment {
         toolbar.addView(heading, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         more = new Button(context);
         more.setText(com.liskovsoft.smartyoutubetv2.common.R.string.tubeflow_home_more);
-        more.setOnClickListener(v -> loadMore());
+        more.setOnClickListener(v -> {
+            if (loadAll) {
+                stopLoading();
+            } else {
+                loadAll = true;
+                loadMore();
+            }
+        });
         toolbar.addView(more);
         layout.addView(toolbar);
         status = new TextView(context);
@@ -118,6 +126,10 @@ public final class TubeFlowRecommendationsDialog extends DialogFragment {
         grid.update(content);
         updateControls(0);
         if (grid.getView() != null) grid.getView().requestFocus();
+        if (canLoadMore()) {
+            loadAll = true;
+            view.post(this::continueLoading);
+        }
     }
 
     private void loadMore() {
@@ -132,6 +144,7 @@ public final class TubeFlowRecommendationsDialog extends DialogFragment {
                 .subscribe(page -> addPage(pageKey, page),
                         error -> {
                             loading = false;
+                          loadAll = false;
                             updateControls(com.liskovsoft.smartyoutubetv2.common.R.string.tubeflow_home_page_failed);
                         },
                         () -> addPage(pageKey, null));
@@ -152,8 +165,22 @@ public final class TubeFlowRecommendationsDialog extends DialogFragment {
         }
         if (!additions.isEmpty()) grid.update(VideoGroup.from(additions));
         loading = false;
+        if (!canLoadMore()) loadAll = false;
         updateControls(additions.isEmpty() && canLoadMore()
                 ? com.liskovsoft.smartyoutubetv2.common.R.string.tubeflow_home_no_new : 0);
+        if (loadAll && more != null) more.postDelayed(this::continueLoading, 300);
+    }
+
+    private void continueLoading() {
+        if (loadAll && more != null) loadMore();
+    }
+
+    private void stopLoading() {
+        loadAll = false;
+        if (pageRequest != null) pageRequest.dispose();
+        pageRequest = null;
+        loading = false;
+        updateControls(0);
     }
 
     private boolean canLoadMore() {
@@ -168,6 +195,9 @@ public final class TubeFlowRecommendationsDialog extends DialogFragment {
             grid.getView().requestFocus();
         }
         more.setVisibility(hasMore ? View.VISIBLE : View.GONE);
+        more.setText(loadAll
+                ? com.liskovsoft.smartyoutubetv2.common.R.string.tubeflow_home_stop
+                : com.liskovsoft.smartyoutubetv2.common.R.string.tubeflow_home_more);
         if (message != 0) {
             status.setText(message);
         } else {
@@ -178,10 +208,17 @@ public final class TubeFlowRecommendationsDialog extends DialogFragment {
     }
 
     @Override
+    public void onPause() {
+        stopLoading();
+        super.onPause();
+    }
+
+    @Override
     public void onDestroyView() {
         if (pageRequest != null) pageRequest.dispose();
         pageRequest = null;
         loading = false;
+        loadAll = false;
         grid = null;
         more = null;
         status = null;

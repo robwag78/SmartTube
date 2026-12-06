@@ -8,4 +8,6 @@
     <string name="tubeflow_home_no_new">No new videos on this page.</string>
     <string name="tubeflow_home_count">%1$d recommendations loaded</string>
     <string name="tubeflow_home_count_end">%1$d recommendations loaded · No further page available</string>
+    <string name="tubeflow_home_all">See all</string>
+    <string name="tubeflow_home_stop">Stop loading</string>
 </resources>

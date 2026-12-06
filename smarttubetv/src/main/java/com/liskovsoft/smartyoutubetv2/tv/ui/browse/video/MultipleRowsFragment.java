@@ -10,6 +10,7 @@ import androidx.leanback.widget.HeaderItem;
 import androidx.leanback.widget.ListRow;
 import androidx.leanback.widget.ListRowPresenter;
 import androidx.leanback.widget.OnItemViewSelectedListener;
+import com.liskovsoft.smartyoutubetv2.common.app.presenters.BrowsePresenter;
 import androidx.leanback.widget.Presenter;
 import androidx.leanback.widget.Row;
 import androidx.leanback.widget.RowPresenter;
@@ -251,6 +252,14 @@ public abstract class MultipleRowsFragment extends RowsSupportFragment implement
 
         if (existingAdapter == null) {
             HeaderItem rowHeader = new HeaderItem(group.getTitle());
+            if (mMainPresenter instanceof BrowsePresenter && !group.getVideos().isEmpty()) {
+                BrowsePresenter browse = (BrowsePresenter) mMainPresenter;
+                Video anchor = group.getVideos().get(0);
+                if (browse.canOpenTubeFlowRecommendations(anchor)) {
+                    rowHeader = new CustomListRowPresenter.ActionHeader(group.getTitle(),
+                            () -> browse.openTubeFlowRecommendations(anchor));
+                }
+            }
             int videoGroupId = group.getId(); // Create unique int from category.
 
             VideoGroupObjectAdapter videoGroupAdapter = new VideoGroupObjectAdapter(group, group.isShorts() ? mShortsPresenter : mCardPresenter);
