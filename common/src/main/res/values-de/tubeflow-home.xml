@@ -2,4 +2,10 @@
     <string name="tubeflow_home_see_all">Alle Empfehlungen anzeigen</string>
     <string name="tubeflow_home_labs_on">Smart Home (Labs) aktivieren</string>
     <string name="tubeflow_home_labs_off">Ursprünglichen Start wiederherstellen</string>
+    <string name="tubeflow_home_more">Mehr laden</string>
+    <string name="tubeflow_home_loading">Weitere Empfehlungen werden geladen…</string>
+    <string name="tubeflow_home_page_failed">Die nächste Seite konnte nicht geladen werden. Versuch es erneut.</string>
+    <string name="tubeflow_home_no_new">Auf dieser Seite sind keine neuen Videos.</string>
+    <string name="tubeflow_home_count">%1$d Empfehlungen geladen</string>
+    <string name="tubeflow_home_count_end">%1$d Empfehlungen geladen · Keine weitere Seite verfügbar</string>
 </resources>

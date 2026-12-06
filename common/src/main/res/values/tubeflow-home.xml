@@ -2,4 +2,10 @@
     <string name="tubeflow_home_see_all">See all recommendations</string>
     <string name="tubeflow_home_labs_on">Enable Smart Home (Labs)</string>
     <string name="tubeflow_home_labs_off">Restore original Home</string>
+    <string name="tubeflow_home_more">Load more</string>
+    <string name="tubeflow_home_loading">Loading more recommendations…</string>
+    <string name="tubeflow_home_page_failed">Couldn’t load the next page. Try again.</string>
+    <string name="tubeflow_home_no_new">No new videos on this page.</string>
+    <string name="tubeflow_home_count">%1$d recommendations loaded</string>
+    <string name="tubeflow_home_count_end">%1$d recommendations loaded · No further page available</string>
 </resources>

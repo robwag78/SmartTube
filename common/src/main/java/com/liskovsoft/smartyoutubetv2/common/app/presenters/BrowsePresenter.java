@@ -1207,6 +1207,14 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         return items;
     }
 
+    public MediaGroup getTubeFlowRecommendationsSource() {
+        return mTubeFlowRecommendedRow == null ? null : mTubeFlowRecommendedRow.getMediaGroup();
+    }
+
+    public Observable<MediaGroup> loadTubeFlowRecommendationsPage(MediaGroup source) {
+        return getContentService().continueGroupObserve(source);
+    }
+
     private boolean isTubeFlowRecommendedRow(VideoGroup group) {
         return group != null && mTubeFlowRecommendedRow != null
                 && mTubeFlowRecommendedRow.getId() == group.getId();
