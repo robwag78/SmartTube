@@ -60,6 +60,9 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.Set;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Callable;
@@ -80,6 +83,10 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     private final Map<Integer, Observable<List<MediaGroup>>> mRowMapping;
     private final Map<Integer, Callable<List<SettingsItem>>> mSettingsGridMapping;
     private final Map<Integer, Callable<List<Video>>> mLocalGridMappings;
+    private VideoGroup mTubeFlowRecommendedRow;
+    private final Map<String, Video> mTubeFlowRecommendations = new LinkedHashMap<>();
+    private final Map<Integer, VideoGroup> mTubeFlowOtherHomeRows = new LinkedHashMap<>();
+    private final Map<Integer, Set<String>> mTubeFlowVisibleHomeIds = new HashMap<>();
     private final Map<Integer, BrowseSection> mSectionsMapping;
     public static final int TUBEFLOW_GROUPS = -176523403;
     private static final String TUBEFLOW_BACK = "tubeflow-groups-back";
@@ -936,7 +943,8 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         }
 
         VideoGroup group = item.getGroup();
-        if (isSection(TUBEFLOW_GROUPS) && (group == null || group.getMediaGroup() == null)) {
+        if (isTubeFlow() && (isHomeSection() || isSection(TUBEFLOW_GROUPS))
+                && (group == null || group.getMediaGroup() == null)) {
             return; // Local group cards have no remote continuation.
         }
 
@@ -1159,6 +1167,112 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         getView().showProgressBar(false);
     }
 
+    public boolean isTubeFlowHomeAvailable() {
+        return getContext() != null && isTubeFlow();
+    }
+
+    public boolean isTubeFlowHomeEnabled() {
+        return isTubeFlowHomeAvailable() && tubeFlowHomePreferences().getBoolean("enabled", false);
+    }
+
+    public void setTubeFlowHomeEnabled(boolean enabled) {
+        if (!isTubeFlowHomeAvailable()) return;
+        tubeFlowHomePreferences().edit().putBoolean("enabled", enabled).apply();
+        resetTubeFlowHomeRows();
+        if (isHomeSection()) updateCurrentSection();
+    }
+
+    private SharedPreferences tubeFlowHomePreferences() {
+        return getContext().getSharedPreferences("tubeflow_home_labs", Context.MODE_PRIVATE);
+    }
+
+    public boolean canOpenTubeFlowRecommendations(Video video) {
+        return isTubeFlowHomeEnabled() && isHomeSection() && video != null
+                && isTubeFlowRecommendedRow(video.getGroup()) && !mTubeFlowRecommendations.isEmpty();
+    }
+
+    public void openTubeFlowRecommendations(Video video) {
+        if (getView() != null && canOpenTubeFlowRecommendations(video)) {
+            getView().showTubeFlowRecommendations(video);
+        }
+    }
+
+    public List<Video> getTubeFlowRecommendations() {
+        List<Video> items = new ArrayList<>();
+        for (Video original : mTubeFlowRecommendations.values()) {
+            Video video = Video.from(original);
+            video.setGroup(null);
+            items.add(video);
+        }
+        return items;
+    }
+
+    private boolean isTubeFlowRecommendedRow(VideoGroup group) {
+        return group != null && mTubeFlowRecommendedRow != null
+                && mTubeFlowRecommendedRow.getId() == group.getId();
+    }
+
+    private boolean isRecommendedHomeShelf(MediaGroup group, int position) {
+        String title = group.getTitle();
+        return group.getType() == MediaGroup.TYPE_RECOMMENDED
+                || TextUtils.equals(title, getContext().getString(R.string.suggestions))
+                || "Recommended".equalsIgnoreCase(title) || "Empfohlen".equalsIgnoreCase(title)
+                || (position == 0 && TextUtils.isEmpty(title));
+    }
+
+    private void resetTubeFlowHomeRows() {
+        mTubeFlowRecommendedRow = null;
+        mTubeFlowRecommendations.clear();
+        mTubeFlowOtherHomeRows.clear();
+        mTubeFlowVisibleHomeIds.clear();
+    }
+
+    private void showTubeFlowHomeRow(VideoGroup row) {
+        if (isTubeFlowRecommendedRow(row)) {
+            Set<String> added = new HashSet<>();
+            for (Video video : row.getVideos()) {
+                if (video.videoId != null && !mTubeFlowRecommendations.containsKey(video.videoId)) {
+                    mTubeFlowRecommendations.put(video.videoId, video);
+                    added.add(video.videoId);
+                }
+            }
+            if (!added.isEmpty()) {
+                for (VideoGroup other : mTubeFlowOtherHomeRows.values()) {
+                    Set<String> shown = mTubeFlowVisibleHomeIds.get(other.getId());
+                    List<Video> duplicates = new ArrayList<>();
+                    for (Video video : other.getVideos()) {
+                        if (added.contains(video.videoId) && shown.remove(video.videoId)) duplicates.add(video);
+                    }
+                    if (!duplicates.isEmpty()) {
+                        getView().updateSection(other.withVisibleVideos(duplicates, VideoGroup.ACTION_REMOVE));
+                    }
+                }
+            }
+            getView().updateSection(row);
+            mBrowseProcessor.process(row);
+            return;
+        }
+
+        mTubeFlowOtherHomeRows.put(row.getId(), row);
+        Set<String> shown = mTubeFlowVisibleHomeIds.get(row.getId());
+        if (shown == null) {
+            shown = new HashSet<>();
+            mTubeFlowVisibleHomeIds.put(row.getId(), shown);
+        }
+        List<Video> visible = new ArrayList<>();
+        for (Video video : row.getVideos()) {
+            if (video.videoId == null || (!mTubeFlowRecommendations.containsKey(video.videoId)
+                    && shown.add(video.videoId))) {
+                visible.add(video);
+            }
+        }
+        if (!visible.isEmpty()) {
+            VideoGroup display = row.withVisibleVideos(visible, VideoGroup.ACTION_APPEND);
+            getView().updateSection(display);
+            mBrowseProcessor.process(display);
+        }
+    }
+
     private void updateVideoRows(BrowseSection section, Observable<List<MediaGroup>> groups, boolean authCheck) {
         Log.d(TAG, "loadRowsHeader: Start loading section: " + section.getTitle());
 
@@ -1198,6 +1312,8 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
             return;
         }
 
+        boolean tubeFlowHome = isTubeFlowHomeEnabled() && section.getId() == MediaGroup.TYPE_HOME;
+        if (tubeFlowHome) resetTubeFlowHomeRows();
         AtomicInteger groupIndex = new AtomicInteger(-1);
         Disposable updateAction = groups
                 .subscribe(
@@ -1214,13 +1330,21 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
                                 VideoGroup videoGroup = VideoGroup.from(mediaGroup, section, groupIndex.incrementAndGet());
 
+                                if (tubeFlowHome && mTubeFlowRecommendedRow == null
+                                        && isRecommendedHomeShelf(mediaGroup, groupIndex.get())) {
+                                    mTubeFlowRecommendedRow = videoGroup;
+                                }
                                 if (TextUtils.isEmpty(videoGroup.getTitle())) {
                                     videoGroup.setTitle(getContext().getString(R.string.suggestions));
                                 }
 
                                 applyTubeFlowVideoOptions(videoGroup, section);
-                                getView().updateSection(videoGroup);
-                                mBrowseProcessor.process(videoGroup);
+                                if (tubeFlowHome) {
+                                    showTubeFlowHomeRow(videoGroup);
+                                } else {
+                                    getView().updateSection(videoGroup);
+                                    mBrowseProcessor.process(videoGroup);
+                                }
 
                                 continueGroupIfNeeded(videoGroup, false);
                             }
@@ -1321,6 +1445,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         //    continuation = getContentService().continueGroupObserve(mediaGroup);
         //}
 
+        boolean tubeFlowHome = isTubeFlowHomeEnabled() && isHomeSection();
         continuation = getContentService().continueGroupObserve(mediaGroup);
 
         Disposable continueAction = continuation
@@ -1330,8 +1455,12 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
                             VideoGroup videoGroup = VideoGroup.from(group, continueGroup);
                             applyTubeFlowVideoOptions(videoGroup, getCurrentSection());
-                            getView().updateSection(videoGroup);
-                            mBrowseProcessor.process(videoGroup);
+                            if (tubeFlowHome && isHomeSection()) {
+                                showTubeFlowHomeRow(videoGroup);
+                            } else {
+                                getView().updateSection(videoGroup);
+                                mBrowseProcessor.process(videoGroup);
+                            }
 
                             continueGroupIfNeeded(videoGroup, showLoading);
                         },

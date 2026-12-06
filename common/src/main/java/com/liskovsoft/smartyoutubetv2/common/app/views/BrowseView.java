@@ -16,6 +16,7 @@ public interface BrowseView {
     void clearSection(BrowseSection section);
     void selectSectionItem(int index);
     void selectSectionItem(Video item);
+    void showTubeFlowRecommendations(Video anchor);
     void showError(ErrorFragmentData data);
     void showProgressBar(boolean show);
     boolean isProgressBarShowing();

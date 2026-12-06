@@ -1,0 +1,5 @@
+<resources>
+    <string name="tubeflow_home_see_all">See all recommendations</string>
+    <string name="tubeflow_home_labs_on">Enable Smart Home (Labs)</string>
+    <string name="tubeflow_home_labs_off">Restore original Home</string>
+</resources>

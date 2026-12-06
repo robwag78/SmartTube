@@ -1,0 +1,5 @@
+<resources>
+    <string name="tubeflow_home_see_all">Alle Empfehlungen anzeigen</string>
+    <string name="tubeflow_home_labs_on">Smart Home (Labs) aktivieren</string>
+    <string name="tubeflow_home_labs_off">Ursprünglichen Start wiederherstellen</string>
+</resources>

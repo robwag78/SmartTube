@@ -183,6 +183,7 @@ public class VideoMenuPresenter extends BaseMenuPresenter {
         }
 
         appendTubeFlowChannelGroupButton();
+        appendTubeFlowRecommendationsButton();
         appendReturnToBackgroundVideoButton();
 
         for (Long menuItem : MainUIData.instance(getContext()).getMenuItemsOrdered()) {
@@ -205,6 +206,7 @@ public class VideoMenuPresenter extends BaseMenuPresenter {
         }
 
         appendTubeFlowChannelGroupButton();
+        appendTubeFlowRecommendationsButton();
         appendReturnToBackgroundVideoButton();
 
         for (Long menuItem : MainUIData.instance(getContext()).getMenuItemsOrdered()) {
@@ -744,6 +746,17 @@ public class VideoMenuPresenter extends BaseMenuPresenter {
                         mVideo.isSynced || mVideo.isSubscribed || (!getSignInService().isSigned() && mVideo.channelId != null) ? mVideo.isSubscribed ?
                                 R.string.unsubscribe_from_channel : R.string.subscribe_to_channel : R.string.subscribe_unsubscribe_from_channel),
                         optionItem -> toggleSubscribe()));
+    }
+
+    private void appendTubeFlowRecommendationsButton() {
+        BrowsePresenter browse = BrowsePresenter.instance(getContext());
+        if (!browse.canOpenTubeFlowRecommendations(mVideo)) return;
+        Video anchor = mVideo;
+        mDialogPresenter.appendSingleButton(UiOptionItem.from(
+                getContext().getString(R.string.tubeflow_home_see_all), option -> {
+                    closeDialog();
+                    browse.openTubeFlowRecommendations(anchor);
+                }));
     }
 
     private void appendReturnToBackgroundVideoButton() {

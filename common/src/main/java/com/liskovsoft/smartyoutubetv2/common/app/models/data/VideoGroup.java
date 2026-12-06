@@ -184,6 +184,17 @@ public class VideoGroup {
         return videoGroup;
     }
 
+    /** A presentation batch that preserves the source and row identity of the original group. */
+    public VideoGroup withVisibleVideos(List<Video> videos, int action) {
+        VideoGroup display = copy();
+        display.mMediaGroup = mMediaGroup;
+        display.mSection = mSection;
+        display.mType = mType;
+        display.mVideos = new ArrayList<>(videos);
+        display.mAction = action;
+        return display;
+    }
+
     public void applyTubeFlowFeed(TubeFlowFeed feed, boolean mix) {
         if (mVideos != null) {
             mVideos = new ArrayList<>(mVideos);

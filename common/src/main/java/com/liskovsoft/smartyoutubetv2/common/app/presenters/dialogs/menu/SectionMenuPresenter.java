@@ -170,6 +170,19 @@ public class SectionMenuPresenter extends BaseMenuPresenter {
         prepareAndShowDialogSigned();
     }
 
+    private void appendTubeFlowHomeButton() {
+        if (mSection == null || mSection.getId() != MediaGroup.TYPE_HOME || getContext() == null) return;
+        BrowsePresenter browse = BrowsePresenter.instance(getContext());
+        if (!browse.isTubeFlowHomeAvailable()) return;
+        boolean enabled = browse.isTubeFlowHomeEnabled();
+        mDialogPresenter.appendSingleButton(UiOptionItem.from(
+                getContext().getString(enabled ? R.string.tubeflow_home_labs_off : R.string.tubeflow_home_labs_on),
+                option -> {
+                    mDialogPresenter.closeDialog();
+                    browse.setTubeFlowHomeEnabled(!enabled);
+                }));
+    }
+
     private void prepareAndShowDialogSigned() {
         if (getContext() == null) {
             return;
@@ -183,6 +196,7 @@ public class SectionMenuPresenter extends BaseMenuPresenter {
         appendTubeFlowUnwatchedButton();
         appendTubeFlowHighlightsButton();
         appendRemoveTubeFlowGroupButton();
+        appendTubeFlowHomeButton();
         appendUnpinSectionFromSidebarButton();
         appendMarkAllChannelsWatchedButton();
         appendAccountSelectionButton();
@@ -219,6 +233,7 @@ public class SectionMenuPresenter extends BaseMenuPresenter {
         appendTubeFlowUnwatchedButton();
         appendTubeFlowHighlightsButton();
         appendRemoveTubeFlowGroupButton();
+        appendTubeFlowHomeButton();
         appendUnpinSectionFromSidebarButton();
         appendAccountSelectionButton();
         appendMoveSectionButton();

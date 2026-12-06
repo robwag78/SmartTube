@@ -13,6 +13,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
+import com.liskovsoft.smartyoutubetv2.tv.ui.browse.video.TubeFlowRecommendationsDialog;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentTransaction;
 import androidx.leanback.app.BrowseSupportFragment;
@@ -338,6 +339,18 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         restoreMainFragment();
 
         mSectionFragmentFactory.updateCurrentFragment(group);
+    }
+
+    @Override
+    public void showTubeFlowRecommendations(Video anchor) {
+        if (!isAdded() || getChildFragmentManager().isStateSaved()
+                || getChildFragmentManager().findFragmentByTag("tubeflow-recommendations") != null) return;
+        TubeFlowRecommendationsDialog dialog = new TubeFlowRecommendationsDialog();
+        dialog.setOnClosed(() -> {
+            View view = getView();
+            if (view != null) view.post(() -> selectSectionItem(anchor));
+        });
+        dialog.show(getChildFragmentManager(), "tubeflow-recommendations");
     }
 
     @Override
