@@ -17,7 +17,7 @@ fi
 version_code="${BASH_REMATCH[1]}"
 version_name="${BASH_REMATCH[2]}"
 signature_report="$("$ANDROID_BUILD_TOOLS/apksigner" verify --print-certs "$apk")"
-signer="$(awk '/^Signer #[0-9]+ certificate SHA-256 digest: / { print $NF }' <<<"$signature_report")"
+signer="$(awk '/^(Signer #[0-9]+|V[0-9]+([.][0-9]+)? Signer( #[0-9]+)?:) certificate SHA-256 digest: / { print $NF }' <<<"$signature_report" | LC_ALL=C sort -u)"
 
 if [[ ! "$signer" =~ ^[0-9a-f]{64}$ ]]; then
     echo "Expected a valid APK with one signer" >&2
