@@ -12,6 +12,7 @@ jobs:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
         with:
           submodules: recursive
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-java@be666c2fcd27ec809703dec50e508c2fdc7f6654
         with:
@@ -57,8 +58,53 @@ jobs:
           "$AAPT" dump badging dist/TubeFlow-TV-signed.apk | grep -F "package: name='org.tubeflow.tv'"
           rm dist/TubeFlow-TV-0.1.0-test.apk
           (cd dist && sha256sum *.apk > SHA256SUMS.txt)
+      - name: Record verified APK and source metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          AAPT=$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)
+          export ANDROID_BUILD_TOOLS="$(dirname "$AAPT")"
+          export TUBEFLOW_SOURCE_COMMIT="$(git rev-parse HEAD)"
+          export TUBEFLOW_CORE_COMMIT="$(jq -er '.commit' tools/tubeflow-core.json)"
+          git merge-base --is-ancestor "$TUBEFLOW_CORE_COMMIT" HEAD
+          if [ -f dist/TubeFlow-TV-signed.apk ]; then
+            bash tools/tubeflow-apk-metadata.sh release dist/TubeFlow-TV-signed.apk > dist/BUILD-METADATA.json
+          else
+            bash tools/tubeflow-apk-metadata.sh test dist/TubeFlow-TV-0.1.0-test.apk > dist/BUILD-METADATA.json
+          fi
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: TubeFlow-TV-0.1.0-test
           path: dist/
           if-no-files-found: error
+
+  attest:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: TubeFlow-TV-0.1.0-test
+          path: dist
+      - name: Check APK and build metadata
+        env:
+          EXPECTED_SOURCE: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          cd dist
+          [[ $(find . -maxdepth 1 -name '*.apk' -type f | wc -l) -eq 1 ]]
+          sha256sum -c SHA256SUMS.txt
+          APK=$(jq -er '.filename | select(. == "TubeFlow-TV-signed.apk" or . == "TubeFlow-TV-0.1.0-test.apk")' BUILD-METADATA.json)
+          HASH=$(sha256sum < "$APK" | awk '{print $1}')
+          jq -e --arg sha "$EXPECTED_SOURCE" --arg digest "$HASH" \
+              '.packageName == "org.tubeflow.tv" and .sourceCommit == $sha and .sha256 == $digest' BUILD-METADATA.json
+      - name: Attest the APK and build record
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-path: |
+            dist/*.apk
+            dist/BUILD-METADATA.json
