@@ -1,0 +1,7 @@
+<resources>
+    <string name="tubeflow_notices">TubeFlow Nachrichten</string>
+    <string name="tubeflow_notices_loading">Nachrichten werden geladen…</string>
+    <string name="tubeflow_notices_offline">Nachrichten nicht erreichbar · Erneut prüfen</string>
+    <string name="tubeflow_notices_empty">Keine Nachrichten · Erneut prüfen</string>
+    <string name="tubeflow_notice_open_link">Link öffnen</string>
+</resources>

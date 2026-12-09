@@ -4,6 +4,13 @@ import android.annotation.SuppressLint;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
+import android.net.Uri;
+import android.os.SystemClock;
+import com.liskovsoft.smartyoutubetv2.common.utils.TubeFlowNoticeFeed;
+import com.liskovsoft.smartyoutubetv2.common.utils.TubeFlowNoticeFeed.Notice;
+import io.reactivex.Single;
+import io.reactivex.schedulers.Schedulers;
+import java.util.Locale;
 import android.content.SharedPreferences;
 import android.text.TextUtils;
 import android.util.Pair;
@@ -88,6 +95,11 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     private final Map<Integer, VideoGroup> mTubeFlowOtherHomeRows = new LinkedHashMap<>();
     private final Map<Integer, Set<String>> mTubeFlowVisibleHomeIds = new HashMap<>();
     private final Map<Integer, BrowseSection> mSectionsMapping;
+    public static final int TUBEFLOW_NOTICES = -176523404;
+    private List<Notice> mTubeFlowNotices = Collections.emptyList();
+    private long mNoticeCheckAgain;
+    private boolean mNoticeLoading;
+    private boolean mNoticeError;
     public static final int TUBEFLOW_GROUPS = -176523403;
     private static final String TUBEFLOW_BACK = "tubeflow-groups-back";
     private static final String TUBEFLOW_FILTER = "tubeflow-groups-filter";
@@ -171,6 +183,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         super.onViewResumed();
 
         refreshIfNeeded();
+        if (isTubeFlow()) refreshTubeFlowNotices(false);
     }
 
     private void refreshIfNeeded() {
@@ -298,6 +311,8 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         }
         mSections.add(index, new BrowseSection(TUBEFLOW_GROUPS,
                 getContext().getString(R.string.tubeflow_groups_title), BrowseSection.TYPE_GRID, R.drawable.icon_channels));
+        mSections.add(index + 1, new BrowseSection(TUBEFLOW_NOTICES, tubeFlowNoticeTitle(),
+                BrowseSection.TYPE_SETTINGS_GRID, R.drawable.icon_notification));
     }
 
     private List<Video> getTubeFlowGroups(String parent) {
@@ -1118,6 +1133,11 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     }
 
     private void updateSection(BrowseSection section) {
+        if (section.getId() == TUBEFLOW_NOTICES) {
+            updateSettingsGrid(section, this::tubeFlowNoticeItems);
+            refreshTubeFlowNotices(false);
+            return;
+        }
         if (section.getId() == TUBEFLOW_GROUPS) {
             updateTubeFlowGroups(section);
             return;
@@ -1151,6 +1171,111 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         }
 
         updateRefreshTime();
+    }
+
+    public void openTubeFlowNotices() {
+        if (getView() != null) getView().selectSection(findSectionIndex(TUBEFLOW_NOTICES), true);
+        refreshTubeFlowNotices(true);
+    }
+
+    private SharedPreferences tubeFlowNoticePrefs() {
+        return getContext().getSharedPreferences("tubeflow_notices", Context.MODE_PRIVATE);
+    }
+
+    private String tubeFlowNoticeTitle() {
+        Set<String> read = tubeFlowNoticePrefs().getStringSet("read", Collections.emptySet());
+        int unread = 0;
+        long now = System.currentTimeMillis();
+        for (Notice notice : mTubeFlowNotices) {
+            if (notice.end > now && !read.contains(notice.id)) unread++;
+        }
+        String title = getContext().getString(R.string.tubeflow_notices);
+        return unread == 0 ? title : title + " · " + unread;
+    }
+
+    private List<SettingsItem> tubeFlowNoticeItems() {
+        List<SettingsItem> items = new ArrayList<>();
+        Set<String> read = tubeFlowNoticePrefs().getStringSet("read", Collections.emptySet());
+        long now = System.currentTimeMillis();
+        for (Notice notice : mTubeFlowNotices) {
+            if (notice.end <= now) continue;
+            items.add(new SettingsItem((read.contains(notice.id) ? "" : "● ") + notice.title,
+                    () -> showTubeFlowNotice(notice), R.drawable.icon_notification));
+        }
+        if (items.isEmpty()) {
+            items.add(new SettingsItem(getContext().getString(mNoticeLoading
+                    ? R.string.tubeflow_notices_loading : mNoticeError
+                    ? R.string.tubeflow_notices_offline : R.string.tubeflow_notices_empty),
+                    () -> refreshTubeFlowNotices(true), R.drawable.icon_notification));
+        }
+        return items;
+    }
+
+    private void refreshTubeFlowNotices(boolean force) {
+        if (mNoticeLoading || (!force && SystemClock.elapsedRealtime() < mNoticeCheckAgain)) return;
+        Context context = getContext();
+        if (context == null || !isTubeFlow()) return;
+        String version;
+        try {
+            version = context.getPackageManager().getPackageInfo(context.getPackageName(), 0).versionName;
+        } catch (android.content.pm.PackageManager.NameNotFoundException error) {
+            return;
+        }
+        if (version == null) return;
+        String language = Locale.getDefault().getLanguage();
+        mNoticeLoading = true;
+        updateTubeFlowNoticeSection();
+        Single.fromCallable(() -> TubeFlowNoticeFeed.fetch(version, language))
+                .subscribeOn(Schedulers.io()).observeOn(AndroidSchedulers.mainThread())
+                .subscribe(notices -> {
+                    mTubeFlowNotices = notices;
+                    finishTubeFlowNoticeCheck(false);
+                }, error -> finishTubeFlowNoticeCheck(true));
+    }
+
+    private void finishTubeFlowNoticeCheck(boolean error) {
+        mNoticeLoading = false;
+        mNoticeError = error;
+        mNoticeCheckAgain = SystemClock.elapsedRealtime() + (error ? 10 : 360) * 60_000L;
+        updateTubeFlowNoticeSection();
+    }
+
+    private void updateTubeFlowNoticeSection() {
+        if (getContext() == null || getView() == null) return;
+        BrowseSection section = findSectionById(TUBEFLOW_NOTICES);
+        if (section == null) return;
+        String title = tubeFlowNoticeTitle();
+        if (!title.equals(section.getTitle())) {
+            section.setTitle(title);
+            getView().refreshSectionHeader(TUBEFLOW_NOTICES);
+        }
+        if (isSection(TUBEFLOW_NOTICES)) updateSettingsGrid(section, this::tubeFlowNoticeItems);
+    }
+
+    private void showTubeFlowNotice(Notice notice) {
+        Context context = getContext();
+        if (context == null) return;
+        Set<String> read = new HashSet<>(tubeFlowNoticePrefs().getStringSet("read", Collections.emptySet()));
+        read.add(notice.id);
+        if (read.size() > 200) {
+            Set<String> active = new HashSet<>();
+            for (Notice current : mTubeFlowNotices) active.add(current.id);
+            read.retainAll(active);
+        }
+        tubeFlowNoticePrefs().edit().putStringSet("read", read).apply();
+        updateTubeFlowNoticeSection();
+        AlertDialog.Builder dialog = new AlertDialog.Builder(context).setTitle(notice.title)
+                .setMessage(notice.body).setNegativeButton(android.R.string.cancel, null);
+        if (notice.link != null) {
+            dialog.setPositiveButton(R.string.tubeflow_notice_open_link, (ignored, button) -> {
+                try {
+                    context.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(notice.link)));
+                } catch (android.content.ActivityNotFoundException error) {
+                    MessageHelpers.showLongMessage(context, notice.link);
+                }
+            });
+        }
+        dialog.show();
     }
 
     private void updateSettingsGrid(BrowseSection section, Callable<List<SettingsItem>> items) {

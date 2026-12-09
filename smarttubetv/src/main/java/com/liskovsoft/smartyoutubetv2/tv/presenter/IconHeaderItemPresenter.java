@@ -1,6 +1,10 @@
 package com.liskovsoft.smartyoutubetv2.tv.presenter;
 
 import android.content.Context;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
+import com.liskovsoft.smartyoutubetv2.common.app.presenters.BrowsePresenter;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.view.LayoutInflater;
@@ -96,7 +100,18 @@ public class IconHeaderItemPresenter extends RowHeaderPresenter {
 
         TextView label = rootView.findViewById(R.id.header_label);
         if (label != null) {
-            label.setText(headerItem.getName());
+            if (section != null && section.getId() == BrowsePresenter.TUBEFLOW_NOTICES) {
+                String title = section.getTitle();
+                SpannableString display = new SpannableString(title);
+                int badge = title.lastIndexOf(" · ");
+                if (badge >= 0) {
+                    display.setSpan(new ForegroundColorSpan(0xffff7474), badge + 3, title.length(),
+                            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                }
+                label.setText(display);
+            } else {
+                label.setText(headerItem.getName());
+            }
             if (tubeFlow) {
                 label.setTextColor(TubeFlowBrowseStyle.TEXT);
             }

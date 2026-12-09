@@ -1,0 +1,7 @@
+<resources>
+    <string name="tubeflow_notices">TubeFlow messages</string>
+    <string name="tubeflow_notices_loading">Checking for new messages…</string>
+    <string name="tubeflow_notices_offline">Messages unavailable · Try again</string>
+    <string name="tubeflow_notices_empty">No messages · Check again</string>
+    <string name="tubeflow_notice_open_link">Open link</string>
+</resources>

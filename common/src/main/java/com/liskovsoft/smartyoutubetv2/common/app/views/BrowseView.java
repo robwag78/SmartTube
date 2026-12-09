@@ -8,6 +8,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup;
 
 public interface BrowseView {
     void addSection(int index, BrowseSection section);
+    void refreshSectionHeader(int sectionId);
     void removeSection(BrowseSection category);
     void removeAllSections();
     void selectSection(int index, boolean focusOnContent);

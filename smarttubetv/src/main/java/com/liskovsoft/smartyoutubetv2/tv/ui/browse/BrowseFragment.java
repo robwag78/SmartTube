@@ -310,6 +310,12 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
     }
 
     @Override
+    public void refreshSectionHeader(int sectionId) {
+        int position = indexOf(sectionId);
+        if (position >= 0) mSectionRowAdapter.notifyArrayItemRangeChanged(position, 1);
+    }
+
+    @Override
     public void removeSection(BrowseSection section) {
         if (section == null) {
             return;
