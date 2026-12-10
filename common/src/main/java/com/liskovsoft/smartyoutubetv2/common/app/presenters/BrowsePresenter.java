@@ -742,7 +742,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         int bootSectionId = getSidebarService().getBootSectionId();
 
         // Empty Home on first run fix. Switch to something non-empty.
-        if (!getSignInService().isSigned() && VideoStateService.instance(getContext()).isEmpty()) {
+        if (!isTubeFlow() && !getSignInService().isSigned() && VideoStateService.instance(getContext()).isEmpty()) {
             bootSectionId = MediaGroup.TYPE_MUSIC;
         }
 
@@ -1156,6 +1156,9 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
                 break;
             case BrowseSection.TYPE_ROW:
                 Observable<List<MediaGroup>> groups = mRowMapping.get(section.getId());
+                if (isTubeFlow() && section.getId() == MediaGroup.TYPE_HOME && !getSignInService().isSigned()) {
+                    groups = withGuestHomeFallback(groups);
+                }
                 updateVideoRows(section, groups, section.isAuthOnly());
                 break;
             case BrowseSection.TYPE_SETTINGS_GRID:
@@ -1172,6 +1175,20 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         }
 
         updateRefreshTime();
+    }
+
+    private Observable<List<MediaGroup>> withGuestHomeFallback(Observable<List<MediaGroup>> home) {
+        return home
+                .onErrorResumeNext((Throwable error) ->
+                        Helpers.containsAny(error.getMessage(), "fromNullable result is null")
+                                ? Observable.empty() : Observable.error(error))
+                .filter(rows -> {
+                    for (MediaGroup row : rows) {
+                        if (!row.isEmpty()) return true;
+                    }
+                    return false;
+                })
+                .switchIfEmpty(Observable.defer(() -> getContentService().getTrendingObserve()));
     }
 
     public void openTubeFlowNotices() {
