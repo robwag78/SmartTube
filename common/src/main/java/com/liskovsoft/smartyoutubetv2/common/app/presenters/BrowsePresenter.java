@@ -184,10 +184,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         super.onViewResumed();
 
         refreshIfNeeded();
-        if (isTubeFlow()) {
-            refreshTubeFlowNotices(false);
-            TubeFlowVerifiedUpdate.checkOnBrowseResume(getContext());
-        }
+        if (isTubeFlow()) refreshTubeFlowNotices(false);
     }
 
     private void refreshIfNeeded() {
