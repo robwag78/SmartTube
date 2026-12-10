@@ -109,7 +109,7 @@ public final class TubeFlowVerifiedUpdate {
         if (!canShow(context)) return;
         try {
             Uri uri = FileProvider.getUriForFile(context, PACKAGE + ".updates", apk);
-            Intent intent = new Intent(Intent.ACTION_VIEW)
+            Intent intent = new Intent(Intent.ACTION_INSTALL_PACKAGE)
                     .setDataAndType(uri, "application/vnd.android.package-archive")
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             intent.setClipData(android.content.ClipData.newRawUri(context.getApplicationInfo().loadLabel(context.getPackageManager()), uri));
