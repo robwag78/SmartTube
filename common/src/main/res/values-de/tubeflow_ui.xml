@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="tubeflow_remove_group">Lokale TubeFlow-Gruppe löschen</string>
+    <string name="tubeflow_remove_group">Lokale MiruTube-Gruppe löschen</string>
     <string name="tubeflow_confirm_remove_group">Die lokale Gruppe „%1$s“ löschen?</string>
     <string name="tubeflow_show_unwatched">Nur ungesehene Videos anzeigen</string>
     <string name="tubeflow_show_all_videos">Alle Videos anzeigen</string>
     <string name="tubeflow_no_unwatched_videos">In dieser Gruppe sind keine ungesehenen Videos.</string>
     <string name="tubeflow_groups_title">Mein TV</string>
     <string name="tubeflow_groups_back">Zurück zu den Gruppen</string>
-    <string name="tubeflow_import_groups_hint">Importiere Gruppen unter Einstellungen → Sichern/Wiederherstellen → Importieren (TubeFlow).</string>
+    <string name="tubeflow_import_groups_hint">Importiere Gruppen unter Einstellungen → Sichern/Wiederherstellen → Importieren (MiruTube).</string>
     <string name="tubeflow_group_load_failed">Die Videos dieser Gruppe konnten nicht geladen werden.</string>
     <string name="tubeflow_favorite">Als Favorit anheften</string>
     <string name="tubeflow_unfavorite">Aus Favoriten entfernen</string>
