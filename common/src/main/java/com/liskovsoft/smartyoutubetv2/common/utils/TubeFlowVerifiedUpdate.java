@@ -112,7 +112,7 @@ public final class TubeFlowVerifiedUpdate {
             Intent intent = new Intent(Intent.ACTION_VIEW)
                     .setDataAndType(uri, "application/vnd.android.package-archive")
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            intent.setClipData(android.content.ClipData.newRawUri("TubeFlow TV", uri));
+            intent.setClipData(android.content.ClipData.newRawUri(context.getApplicationInfo().loadLabel(context.getPackageManager()), uri));
             context.startActivity(intent);
         } catch (RuntimeException error) {
             showMessage(context, R.string.tubeflow_update_install_failed);
