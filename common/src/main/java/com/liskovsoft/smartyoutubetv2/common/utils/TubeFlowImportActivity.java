@@ -6,6 +6,8 @@ import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+
+import com.liskovsoft.smartyoutubetv2.common.R;
 import android.widget.Toast;
 
 public final class TubeFlowImportActivity extends Activity {
@@ -51,7 +53,7 @@ public final class TubeFlowImportActivity extends Activity {
             document = data.getClipData().getItemAt(0).getUri();
         }
         if (document == null) {
-            Toast.makeText(this, "TubeFlow: no file was returned.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, R.string.mirutube_group_import_no_file, Toast.LENGTH_LONG).show();
             finish();
             return;
         }
@@ -66,8 +68,8 @@ public final class TubeFlowImportActivity extends Activity {
 
     private void confirmImport() {
         AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("TubeFlow")
-                .setMessage("Import TubeFlow groups?")
+                .setTitle(R.string.mirutube_group_import_title)
+                .setMessage(R.string.mirutube_group_import_confirm)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok, (confirmation, button) ->
                         AppDialogUtil.importTubeFlowDocument(this, document))

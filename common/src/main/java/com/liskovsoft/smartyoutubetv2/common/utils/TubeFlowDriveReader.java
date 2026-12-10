@@ -65,7 +65,7 @@ public final class TubeFlowDriveReader {
     static JSONObject groupSnapshot(JSONObject envelope) throws JSONException {
         if (!"tubeflow-full-v1".equals(envelope.optString("format"))
                 || !"groups".equals(envelope.optString("kind"))) {
-            throw new JSONException("Unsupported TubeFlow groups backup.");
+            throw new JSONException("Unsupported groups backup.");
         }
         JSONObject data = envelope.getJSONObject("data");
         JSONObject state = data.getJSONObject("tubeflow");
@@ -106,7 +106,7 @@ public final class TubeFlowDriveReader {
                         + " and appProperties has { key='tubeflow' and value='" + MARKER + "' }"), accessToken);
         JSONArray files = listing.getJSONArray("files");
         if (files.length() > 1 || !listing.optString("nextPageToken").isEmpty()) {
-            throw new IOException("More than one TubeFlow sync file exists.");
+            throw new IOException("More than one sync file exists.");
         }
         if (files.length() == 0) {
             return null;
@@ -118,7 +118,7 @@ public final class TubeFlowDriveReader {
         if (envelope.getInt("version") != 1
                 || envelope.getString("writer").isEmpty()
                 || !"tubeflow-groups-v1".equals(snapshot.getString("format"))) {
-            throw new JSONException("Unsupported TubeFlow sync format.");
+            throw new JSONException("Unsupported sync format.");
         }
         snapshot.getJSONArray("groups");
         snapshot.getJSONObject("channels");
@@ -150,7 +150,7 @@ public final class TubeFlowDriveReader {
                 int count;
                 while ((count = input.read(buffer)) != -1) {
                     if (output.size() + count > limit) {
-                        throw new IOException("The TubeFlow sync response is too large.");
+                        throw new IOException("The sync response is too large.");
                     }
                     output.write(buffer, 0, count);
                 }

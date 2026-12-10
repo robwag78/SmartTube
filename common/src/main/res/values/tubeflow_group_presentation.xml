@@ -7,5 +7,10 @@
     <string name="tubeflow_group_filter_highlights">Highlights</string>
     <string name="tubeflow_recent_group_videos">Recent in %1$s</string>
     <string name="tubeflow_no_matching_group_videos">No matching videos in the loaded results.</string>
-    <string name="tubeflow_open_group_sync">Open TubeFlow Sync</string>
+    <string name="tubeflow_open_group_sync">Open MiruTube TV sync</string>
+    <string name="mirutube_sync_settings">MiruTube TV – Drive sync</string>
+    <string name="mirutube_group_import_title">MiruTube TV</string>
+    <string name="mirutube_group_import_confirm">Import groups into MiruTube TV?</string>
+    <string name="mirutube_group_import_no_file">No file selected.</string>
+    <string name="mirutube_group_import_error">Group import failed: %1$s</string>
 </resources>

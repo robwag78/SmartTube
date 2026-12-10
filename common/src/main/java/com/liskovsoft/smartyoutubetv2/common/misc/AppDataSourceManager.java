@@ -73,7 +73,7 @@ public class AppDataSourceManager {
 
         if ("org.tubeflow.tv".equals(context.getPackageName())) {
             settingItems.add(new SettingsItem("Feed Inspector", () -> TubeFlowFeedInspector.start(context), R.drawable.settings_about));
-            settingItems.add(new SettingsItem("TubeFlow Sync Pilot", () ->
+            settingItems.add(new SettingsItem(context.getString(R.string.mirutube_sync_settings), () ->
                     context.startActivity(new Intent(context, TubeFlowSyncActivity.class)), R.drawable.settings_backup));
         }
 

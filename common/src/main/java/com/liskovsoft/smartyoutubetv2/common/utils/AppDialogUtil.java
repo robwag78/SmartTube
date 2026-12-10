@@ -988,7 +988,7 @@ public class AppDialogUtil {
             ChannelGroupServiceWrapper service = ChannelGroupServiceWrapper.instance(context);
             showTubeFlowImportResult(context, TubeFlowGroupImport.importStream(input, service));
         } catch (Exception error) {
-            MessageHelpers.showLongMessage(context, "TubeFlow import: " + error.getMessage());
+            MessageHelpers.showLongMessage(context, context.getString(R.string.mirutube_group_import_error, error.getMessage()));
         }
     }
 
@@ -1025,11 +1025,11 @@ public class AppDialogUtil {
                 if (filePath == null) return;
                 if ("org.tubeflow.tv".equals(context.getPackageName()) &&
                         new File(filePath).getName().toLowerCase(java.util.Locale.ROOT).matches("tubeflow-(backup|gruppen).*\\.json")) {
-                    showConfirmationDialog(context, "Import TubeFlow groups?", () -> {
+                    showConfirmationDialog(context, context.getString(R.string.mirutube_group_import_confirm), () -> {
                         try {
                             showTubeFlowImportResult(context, TubeFlowGroupImport.importFile(new File(filePath), mService));
                         } catch (Exception error) {
-                            MessageHelpers.showLongMessage(context, "TubeFlow import: " + error.getMessage());
+                            MessageHelpers.showLongMessage(context, context.getString(R.string.mirutube_group_import_error, error.getMessage()));
                         }
                     });
                     return;
