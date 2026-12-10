@@ -10,6 +10,7 @@ import com.liskovsoft.smartyoutubetv2.tv.ui.main.MiruTubeLaunchBrand;
 import com.liskovsoft.sharedutils.helpers.MessageHelpers;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.BrowsePresenter;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
+import com.liskovsoft.smartyoutubetv2.common.utils.TubeFlowVerifiedUpdate;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.tv.ui.common.LeanbackActivity;
 
@@ -17,7 +18,10 @@ public class BrowseActivity extends LeanbackActivity {
     private static final String TAG = BrowseActivity.class.getSimpleName();
 
     private FrameLayout mLaunchBrand;
-    private final Runnable mHideLaunchBrand = this::hideLaunchBrand;
+    private final Runnable mHideLaunchBrand = () -> {
+        hideLaunchBrand();
+        checkForMiruTubeUpdateWhenReady();
+    };
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -48,6 +52,18 @@ public class BrowseActivity extends LeanbackActivity {
     }
 
     @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) checkForMiruTubeUpdateWhenReady();
+    }
+
+    private void checkForMiruTubeUpdateWhenReady() {
+        if (mLaunchBrand == null && hasWindowFocus() && "org.tubeflow.tv".equals(getPackageName())) {
+            TubeFlowVerifiedUpdate.checkOnBrowseResume(this);
+        }
+    }
+
+    @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
         if (mLaunchBrand != null && event.getKeyCode() >= KeyEvent.KEYCODE_DPAD_UP
                 && event.getKeyCode() <= KeyEvent.KEYCODE_DPAD_CENTER) {
@@ -65,7 +81,7 @@ public class BrowseActivity extends LeanbackActivity {
     @Override
     public void onBackPressed() {
         if (mLaunchBrand != null) {
-            hideLaunchBrand();
+            mHideLaunchBrand.run();
             return;
         }
         if (!BrowsePresenter.instance(this).backFromTubeFlowGroup()) {
