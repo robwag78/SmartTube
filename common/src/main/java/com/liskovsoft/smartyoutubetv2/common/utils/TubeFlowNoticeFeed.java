@@ -79,7 +79,7 @@ public final class TubeFlowNoticeFeed {
             if (id.isEmpty() || title.isEmpty() || start < 0 || start > now || end <= now
                     || !inRange(version, min, max) || (update && max.isEmpty()) || !seen.add(id)) continue;
             result.add(new Notice(id, title, localized(item.optJSONObject("body"), language),
-                    safeLink(item.isNull("link") ? "" : item.optString("link"), update), start, end));
+                    safeLink(item.isNull("link") ? "" : item.optString("link"), update), start, end, update));
         }
         Collections.sort(result, (left, right) -> Long.compare(right.start, left.start));
         return result;
@@ -140,16 +140,18 @@ public final class TubeFlowNoticeFeed {
 
     public static final class Notice {
         public final String id, title, body, link;
+        public final boolean update;
         final long start;
         public final long end;
 
-        Notice(String id, String title, String body, String link, long start, long end) {
+        Notice(String id, String title, String body, String link, long start, long end, boolean update) {
             this.id = id;
             this.title = title;
             this.body = body;
             this.link = link;
             this.start = start;
             this.end = end;
+            this.update = update;
         }
     }
 }

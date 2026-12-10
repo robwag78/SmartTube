@@ -8,6 +8,7 @@ import android.net.Uri;
 import android.os.SystemClock;
 import com.liskovsoft.smartyoutubetv2.common.utils.TubeFlowNoticeFeed;
 import com.liskovsoft.smartyoutubetv2.common.utils.TubeFlowNoticeFeed.Notice;
+import com.liskovsoft.smartyoutubetv2.common.utils.TubeFlowVerifiedUpdate;
 import io.reactivex.Single;
 import io.reactivex.schedulers.Schedulers;
 import java.util.Locale;
@@ -1266,6 +1267,9 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         updateTubeFlowNoticeSection();
         AlertDialog.Builder dialog = new AlertDialog.Builder(context).setTitle(notice.title)
                 .setMessage(notice.body).setNegativeButton(android.R.string.cancel, null);
+        if (notice.update) {
+            dialog.setNeutralButton(R.string.check_for_updates, (ignored, button) -> TubeFlowVerifiedUpdate.check(context));
+        }
         if (notice.link != null) {
             dialog.setPositiveButton(R.string.tubeflow_notice_open_link, (ignored, button) -> {
                 try {

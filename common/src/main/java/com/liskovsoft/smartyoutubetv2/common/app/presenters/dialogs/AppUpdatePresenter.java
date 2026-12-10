@@ -15,6 +15,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.base.BasePresenter;
 import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
 import com.liskovsoft.smartyoutubetv2.common.utils.LoadingManager;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
+import com.liskovsoft.smartyoutubetv2.common.utils.TubeFlowVerifiedUpdate;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -52,7 +53,7 @@ public class AppUpdatePresenter extends BasePresenter<Void> implements AppUpdate
         // TubeFlow test builds must not download upstream SmartTube updates.
         if ("org.tubeflow.tv".equals(getContext().getPackageName())) {
             if (forceCheck) {
-                BrowsePresenter.instance(getContext()).openTubeFlowNotices();
+                TubeFlowVerifiedUpdate.check(getContext());
             }
             return;
         }

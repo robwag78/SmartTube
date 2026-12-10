@@ -1,0 +1,12 @@
+<resources>
+    <string name="tubeflow_update_offer">TubeFlow TV %1$s is available</string>
+    <string name="tubeflow_update_offer_details">TubeFlow checks the download before opening the Android installer. You confirm the update there.</string>
+    <string name="tubeflow_update_download">Download update</string>
+    <string name="tubeflow_update_downloading">Downloading and verifying the update…</string>
+    <string name="tubeflow_update_unavailable">No TubeFlow TV release has been made available for in-app updates.</string>
+    <string name="tubeflow_update_check_failed">The update information couldn’t be verified. Try again later.</string>
+    <string name="tubeflow_update_verification_failed">The APK couldn’t be downloaded or verified. Your installed version is still available.</string>
+    <string name="tubeflow_update_install_failed">The Android installer couldn’t be opened.</string>
+    <string name="tubeflow_update_permission">Allow TubeFlow TV to install apps in Android settings. Then return and check for updates again.</string>
+    <string name="tubeflow_update_settings">Open settings</string>
+</resources>
