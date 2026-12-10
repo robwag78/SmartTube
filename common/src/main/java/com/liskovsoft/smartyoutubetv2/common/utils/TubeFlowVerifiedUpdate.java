@@ -42,25 +42,39 @@ public final class TubeFlowVerifiedUpdate {
     private static final long MAX_APK = 160L * 1024 * 1024;
     private static final AtomicBoolean DOWNLOADING = new AtomicBoolean();
 
+    private static boolean automaticCheckStarted;
+
     private TubeFlowVerifiedUpdate() {}
 
     public static void check(Context context) {
+        check(context, true);
+    }
+
+    public static void checkOnBrowseResume(Context context) {
+        if (context == null || automaticCheckStarted || !canShow(context)) return;
+        automaticCheckStarted = true;
+        check(context, false);
+    }
+
+    private static void check(Context context, boolean manual) {
         if (!PACKAGE.equals(context.getPackageName())) return;
         Single.fromCallable(TubeFlowVerifiedUpdate::readManifest)
                 .subscribeOn(Schedulers.io()).observeOn(AndroidSchedulers.mainThread())
-                .subscribe(value -> showOffer(context, value), error -> showMessage(context, R.string.tubeflow_update_check_failed));
+                .subscribe(value -> showOffer(context, value, manual), error -> {
+                    if (manual) showMessage(context, R.string.tubeflow_update_check_failed);
+                });
     }
 
-    private static void showOffer(Context context, String manifest) {
-        if (!canShow(context)) return;
+    private static void showOffer(Context context, String manifest, boolean manual) {
+        if (!canShow(context) || (!manual && !hasWindowFocus(context))) return;
         if (manifest.isEmpty()) {
-            showMessage(context, R.string.tubeflow_update_unavailable);
+            if (manual) showMessage(context, R.string.tubeflow_update_unavailable);
             return;
         }
         try {
             Release release = parseManifest(manifest, installedVersion(context));
             if (release == null) {
-                showMessage(context, R.string.update_not_found);
+                if (manual) showMessage(context, R.string.update_not_found);
                 return;
             }
             new AlertDialog.Builder(context)
@@ -70,7 +84,7 @@ public final class TubeFlowVerifiedUpdate {
                     .setPositiveButton(R.string.tubeflow_update_download, (dialog, button) -> download(context, release))
                     .show();
         } catch (Exception error) {
-            showMessage(context, R.string.tubeflow_update_check_failed);
+            if (manual) showMessage(context, R.string.tubeflow_update_check_failed);
         }
     }
 
@@ -119,14 +133,23 @@ public final class TubeFlowVerifiedUpdate {
         }
     }
 
+    private static boolean hasWindowFocus(Context context) {
+        Activity activity = findActivity(context);
+        return activity != null && activity.hasWindowFocus();
+    }
+
     private static boolean canShow(Context context) {
+        Activity activity = findActivity(context);
+        return activity != null && !activity.isFinishing() && !activity.isDestroyed();
+    }
+
+    private static Activity findActivity(Context context) {
         while (context instanceof ContextWrapper && !(context instanceof Activity)) {
             Context base = ((ContextWrapper) context).getBaseContext();
-            if (base == context) return false;
+            if (base == context) return null;
             context = base;
         }
-        return context instanceof Activity && !((Activity) context).isFinishing()
-                && !((Activity) context).isDestroyed();
+        return context instanceof Activity ? (Activity) context : null;
     }
 
     private static void showMessage(Context context, int message) {
