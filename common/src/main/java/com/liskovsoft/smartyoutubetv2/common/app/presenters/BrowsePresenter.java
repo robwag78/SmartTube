@@ -1178,7 +1178,13 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     }
 
     private Observable<List<MediaGroup>> withGuestHomeFallback(Observable<List<MediaGroup>> home) {
-        return home
+        return guestHomeRows(home)
+                .switchIfEmpty(Observable.defer(() -> guestHomeRows(getContentService().getTrendingObserve())))
+                .switchIfEmpty(Observable.defer(() -> guestHomeRows(getContentService().getSportsObserve())));
+    }
+
+    private Observable<List<MediaGroup>> guestHomeRows(Observable<List<MediaGroup>> source) {
+        return source
                 .onErrorResumeNext((Throwable error) ->
                         Helpers.containsAny(error.getMessage(), "fromNullable result is null")
                                 ? Observable.empty() : Observable.error(error))
@@ -1187,8 +1193,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
                         if (!row.isEmpty()) return true;
                     }
                     return false;
-                })
-                .switchIfEmpty(Observable.defer(() -> getContentService().getTrendingObserve()));
+                });
     }
 
     public void openTubeFlowNotices() {
