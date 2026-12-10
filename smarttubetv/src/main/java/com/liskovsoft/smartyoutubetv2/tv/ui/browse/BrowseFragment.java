@@ -572,6 +572,11 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
 
         int appLogoRes = Helpers.getThemeAttr(getContext(), R.attr.appLogo);
 
+        if ("org.tubeflow.tv".equals(getContext().getPackageName())) {
+            setBadgeDrawable(appLogoRes > 0 ? ContextCompat.getDrawable(getContext(), R.drawable.mirutube_splash) : null);
+            return;
+        }
+
         Drawable bridgeIcon = Utils.getDrawable(getContext(), splashPresenter.getBridgePackageName(), "app_icon");
 
         // Top right corner logo
