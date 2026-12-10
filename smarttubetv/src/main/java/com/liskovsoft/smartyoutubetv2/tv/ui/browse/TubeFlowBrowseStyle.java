@@ -6,13 +6,13 @@ import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
 
 public final class TubeFlowBrowseStyle {
-    public static final int PANEL = 0xFF111820;
-    public static final int SIDEBAR = 0xFF19212A;
-    public static final int CONTROL = 0xFF202B36;
-    public static final int SELECTED = 0xFF2B3C47;
-    public static final int TEXT = 0xFFEDF4F8;
-    public static final int MUTED = 0xFFA9BAC6;
-    public static final int ACCENT = 0xFFA0EED9;
+    public static final int PANEL = 0xFF11173E;
+    public static final int SIDEBAR = 0xFF0D1231;
+    public static final int CONTROL = 0xFF202953;
+    public static final int SELECTED = 0xFF264667;
+    public static final int TEXT = 0xFFFFFFFF;
+    public static final int MUTED = 0xFFC1C8E1;
+    public static final int ACCENT = 0xFF34C9C4;
 
     public static int dp(Context context, int value) {
         return Math.round(context.getResources().getDisplayMetrics().density * value);

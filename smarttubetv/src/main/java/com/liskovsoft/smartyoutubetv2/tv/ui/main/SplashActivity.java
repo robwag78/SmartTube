@@ -16,6 +16,9 @@ public class SplashActivity extends MotherActivity implements SplashView {
         super.onCreate(savedInstanceState);
 
         mNewIntent = getIntent();
+        if (savedInstanceState == null && MiruTubeLaunchBrand.prepare(this, mNewIntent)) {
+            setContentView(MiruTubeLaunchBrand.createView(this));
+        }
 
         mPresenter = SplashPresenter.instance(this);
         mPresenter.setView(this);

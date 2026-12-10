@@ -105,7 +105,7 @@ public class IconHeaderItemPresenter extends RowHeaderPresenter {
                 SpannableString display = new SpannableString(title);
                 int badge = title.lastIndexOf(" · ");
                 if (badge >= 0) {
-                    display.setSpan(new ForegroundColorSpan(0xffff7474), badge + 3, title.length(),
+                    display.setSpan(new ForegroundColorSpan(0xffff595f), badge + 3, title.length(),
                             Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 }
                 label.setText(display);

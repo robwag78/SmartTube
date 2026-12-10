@@ -1,5 +1,5 @@
 <resources>
-    <string name="tubeflow_notices">TubeFlow Nachrichten</string>
+    <string name="tubeflow_notices">MiruTube Nachrichten</string>
     <string name="tubeflow_notices_loading">Nachrichten werden geladen…</string>
     <string name="tubeflow_notices_offline">Nachrichten nicht erreichbar · Erneut prüfen</string>
     <string name="tubeflow_notices_empty">Keine Nachrichten · Erneut prüfen</string>

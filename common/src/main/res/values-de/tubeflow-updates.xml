@@ -1,12 +1,12 @@
 <resources>
-    <string name="tubeflow_update_offer">TubeFlow TV %1$s ist verfügbar</string>
-    <string name="tubeflow_update_offer_details">TubeFlow prüft den Download und öffnet anschließend den Android-Installer. Dort bestätigst du das Update.</string>
+    <string name="tubeflow_update_offer">MiruTube TV %1$s ist verfügbar</string>
+    <string name="tubeflow_update_offer_details">MiruTube prüft den Download und öffnet anschließend den Android-Installer. Dort bestätigst du das Update.</string>
     <string name="tubeflow_update_download">Update herunterladen</string>
     <string name="tubeflow_update_downloading">Das Update wird geladen und geprüft…</string>
     <string name="tubeflow_update_unavailable">Es gibt noch keine freigegebene TV-Version für Updates direkt aus der App.</string>
     <string name="tubeflow_update_check_failed">Die Update-Informationen konnten nicht geprüft werden. Versuch es später erneut.</string>
     <string name="tubeflow_update_verification_failed">Die APK konnte nicht geladen oder geprüft werden. Deine installierte Version ist weiterhin verfügbar.</string>
     <string name="tubeflow_update_install_failed">Der Android-Installer konnte nicht geöffnet werden.</string>
-    <string name="tubeflow_update_permission">Erlaube TubeFlow TV in den Android-Einstellungen, Apps zu installieren. Kehre danach zurück und prüfe erneut auf Updates.</string>
+    <string name="tubeflow_update_permission">Erlaube MiruTube TV in den Android-Einstellungen, Apps zu installieren. Kehre danach zurück und prüfe erneut auf Updates.</string>
     <string name="tubeflow_update_settings">Einstellungen öffnen</string>
 </resources>
