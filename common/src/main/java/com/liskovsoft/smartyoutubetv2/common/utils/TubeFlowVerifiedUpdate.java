@@ -10,7 +10,6 @@ import android.content.pm.PackageManager;
 import android.content.pm.Signature;
 import android.net.Uri;
 import android.os.Build;
-import android.provider.Settings;
 
 import androidx.core.content.FileProvider;
 
@@ -90,19 +89,6 @@ public final class TubeFlowVerifiedUpdate {
 
     private static void download(Context context, Release release) {
         if (!canShow(context)) return;
-        if (Build.VERSION.SDK_INT >= 26 && !context.getPackageManager().canRequestPackageInstalls()) {
-            new AlertDialog.Builder(context).setMessage(R.string.tubeflow_update_permission)
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .setPositiveButton(R.string.tubeflow_update_settings, (dialog, button) -> {
-                        try {
-                            context.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                                    Uri.parse("package:" + PACKAGE)));
-                        } catch (RuntimeException error) {
-                            showMessage(context, R.string.tubeflow_update_install_failed);
-                        }
-                    }).show();
-            return;
-        }
         if (!DOWNLOADING.compareAndSet(false, true)) return;
         AlertDialog progress = new AlertDialog.Builder(context)
                 .setMessage(R.string.tubeflow_update_downloading).setCancelable(false).show();
