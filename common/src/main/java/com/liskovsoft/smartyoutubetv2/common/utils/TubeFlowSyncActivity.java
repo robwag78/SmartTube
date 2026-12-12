@@ -2,6 +2,7 @@ package com.liskovsoft.smartyoutubetv2.common.utils;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Context;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.util.AtomicFile;
@@ -32,6 +33,13 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public final class TubeFlowSyncActivity extends Activity {
+    private static final String DRIVE_SESSION = "tubeflow-tv-drive-session";
+
+    public static boolean hasSavedConnection(Context context) {
+        File session = new File(context.getNoBackupFilesDir(), DRIVE_SESSION);
+        return session.isFile() || new File(session.getPath() + ".bak").isFile();
+    }
+
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private TextView message;
     private Button connect;
@@ -42,7 +50,7 @@ public final class TubeFlowSyncActivity extends Activity {
     @Override
     public void onCreate(Bundle state) {
         super.onCreate(state);
-        savedConnection = new AtomicFile(new File(getNoBackupFilesDir(), "tubeflow-tv-drive-session"));
+        savedConnection = new AtomicFile(new File(getNoBackupFilesDir(), DRIVE_SESSION));
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
         layout.setGravity(Gravity.CENTER);

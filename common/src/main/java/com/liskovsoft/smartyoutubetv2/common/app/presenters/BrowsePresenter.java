@@ -420,6 +420,10 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         if (!sources.isEmpty()) {
             Video forYou = new Video();
             forYou.title = getContext().getString(R.string.tubeflow_groups_for_you);
+            List<String> sourceNames = new ArrayList<>();
+            for (Video source : sources) sourceNames.add(getTubeFlowSectionTitle(source));
+            forYou.secondTitle = getContext().getString(R.string.mirutube_mix_sources,
+                    TextUtils.join(", ", sourceNames));
             forYou.channelGroupId = TUBEFLOW_FOR_YOU;
             cards.add(0, forYou);
         }
@@ -446,6 +450,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         }
         getView().showProgressBar(false);
         if (current == null && cards.isEmpty()) {
+            final boolean driveConnected = TubeFlowSyncActivity.hasSavedConnection(getContext());
             getView().showError(new ErrorFragmentData() {
                 @Override
                 public void onAction() {
@@ -459,12 +464,14 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
                 @Override
                 public String getMessage() {
-                    return getContext().getString(R.string.tubeflow_import_groups_hint);
+                    return getContext().getString(driveConnected ? R.string.mirutube_groups_sync_hint
+                            : R.string.tubeflow_import_groups_hint);
                 }
 
                 @Override
                 public String getActionText() {
-                    return getContext().getString(R.string.tubeflow_open_group_sync);
+                    return getContext().getString(driveConnected ? R.string.mirutube_groups_sync_action
+                            : R.string.mirutube_groups_connect_drive);
                 }
             });
         } else if (current != null) {
@@ -621,10 +628,13 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
                 getContext().getString(R.string.tubeflow_filter_rules)
                         + (feed.rule == null ? "" : " · " + feed.rule.optString("name")),
                 getContext().getString(R.string.tubeflow_filter_reset)};
+        boolean hasRules = rules.length() > 0;
+        List<String> visibleOptions = new ArrayList<>(java.util.Arrays.asList(options));
+        if (!hasRules) visibleOptions.remove(4);
         new AlertDialog.Builder(getContext())
                 .setTitle(tubeFlowFeedLabel(group))
-                .setItems(options, (dialog, selected) -> {
-                    switch (selected) {
+                .setItems(visibleOptions.toArray(new String[0]), (dialog, selected) -> {
+                    switch (!hasRules && selected == 4 ? 5 : selected) {
                         case 0:
                             new AlertDialog.Builder(getContext()).setTitle(options[0])
                                     .setItems(tubeFlowPeriodLabels(), (child, choice) -> {

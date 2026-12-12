@@ -2,6 +2,8 @@ package com.liskovsoft.smartyoutubetv2.tv.presenter;
 
 import android.app.Activity;
 import android.content.Context;
+
+import com.liskovsoft.smartyoutubetv2.common.app.presenters.BrowsePresenter;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -159,6 +161,7 @@ public class VideoCardPresenter extends LongClickPresenter {
                 && video.channelGroupId != null && title != null && title.startsWith("TubeFlow: ");
         if (groupCard) {
             title = title.substring("TubeFlow: ".length()).replace(" / ", " › ");
+            if (BrowsePresenter.instance(context).isTubeFlowFavorite(video)) title = "♥ " + title;
         }
         cardView.setTitleText(title);
         cardView.setContentText(video.getSecondTitle());

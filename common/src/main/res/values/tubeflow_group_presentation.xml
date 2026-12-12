@@ -13,4 +13,8 @@
     <string name="mirutube_group_import_confirm">Import groups into MiruTube TV?</string>
     <string name="mirutube_group_import_no_file">No file selected.</string>
     <string name="mirutube_group_import_error">Group import failed: %1$s</string>
+    <string name="mirutube_mix_sources">Groups in the mix: %1$s</string>
+    <string name="mirutube_groups_sync_hint">Drive is connected. Sync your groups to show them in this YouTube profile.</string>
+    <string name="mirutube_groups_sync_action">Sync groups</string>
+    <string name="mirutube_groups_connect_drive">Connect Google Drive</string>
 </resources>

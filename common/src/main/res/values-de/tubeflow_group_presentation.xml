@@ -13,4 +13,8 @@
     <string name="mirutube_group_import_confirm">Gruppen in MiruTube TV importieren?</string>
     <string name="mirutube_group_import_no_file">Keine Datei ausgewählt.</string>
     <string name="mirutube_group_import_error">Gruppenimport fehlgeschlagen: %1$s</string>
+    <string name="mirutube_mix_sources">Gruppen im Mix: %1$s</string>
+    <string name="mirutube_groups_sync_hint">Drive ist verbunden. Gleiche deine Gruppen ab, um sie in diesem YouTube-Profil anzuzeigen.</string>
+    <string name="mirutube_groups_sync_action">Gruppen abgleichen</string>
+    <string name="mirutube_groups_connect_drive">Google Drive verbinden</string>
 </resources>
