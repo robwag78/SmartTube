@@ -105,7 +105,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     private static final String TUBEFLOW_BACK = "tubeflow-groups-back";
     private static final String TUBEFLOW_FILTER = "tubeflow-groups-filter";
     public static final String TUBEFLOW_FOR_YOU = "tubeflow-groups-for-you";
-    private static final int TUBEFLOW_PREVIEW_LIMIT = 12;
+    private static final int TUBEFLOW_MIX_VIDEO_LIMIT = 36;
     private static final int TUBEFLOW_MIX_SOURCE_LIMIT = 4;
     private final List<Video> mTubeFlowTrail = new ArrayList<>();
     private Video mTubeFlowFocus;
@@ -406,9 +406,16 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     private void updateTubeFlowGroups(BrowseSection section) {
         Video current = mTubeFlowTrail.isEmpty() ? null : mTubeFlowTrail.get(mTubeFlowTrail.size() - 1);
         List<Video> cards = getTubeFlowGroups(current == null ? "" : current.getTitle());
-        List<Video> sources = current == null && !cards.isEmpty()
-                ? new ArrayList<>(cards.subList(0, Math.min(cards.size(), TUBEFLOW_MIX_SOURCE_LIMIT)))
-                : Collections.emptyList();
+        List<Video> sources = new ArrayList<>();
+        if (current == null && !cards.isEmpty()) {
+            ChannelGroupServiceWrapper service = ChannelGroupServiceWrapper.instance(getContext());
+            for (Video card : cards) {
+                if (!service.findChannelIdsForGroup(card.channelGroupId).isEmpty()) {
+                    sources.add(card);
+                    if (sources.size() == TUBEFLOW_MIX_SOURCE_LIMIT) break;
+                }
+            }
+        }
         if (!sources.isEmpty()) {
             Video forYou = new Video();
             forYou.title = getContext().getString(R.string.tubeflow_groups_for_you);
@@ -426,7 +433,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
             filter.title = getContext().getString(R.string.tubeflow_video_filter_label,
                     tubeFlowFeedLabel(current));
             filter.channelGroupId = TUBEFLOW_FILTER;
-            cards.add(current == null ? cards.size() : 1, filter);
+            cards.add(1, filter);
         }
         VideoGroup group = VideoGroup.from(cards, section);
         group.setAction(VideoGroup.ACTION_REPLACE);
@@ -498,7 +505,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
                     List<Video> candidates = TubeFlowRecentMix.mix(feeds, Integer.MAX_VALUE);
                     tubeFlowFeed(null).apply(candidates, true);
                     VideoGroup mix = VideoGroup.from(new ArrayList<>(candidates.subList(0,
-                            Math.min(candidates.size(), TUBEFLOW_PREVIEW_LIMIT))), section);
+                            Math.min(candidates.size(), TUBEFLOW_MIX_VIDEO_LIMIT))), section);
                     mix.setTitle(getContext().getString(R.string.tubeflow_groups_for_you));
                     showTubeFlowVideos(mix);
                 }, error -> onTubeFlowGroupLoadFailed()));
