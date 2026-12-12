@@ -410,7 +410,8 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         if (current == null && !cards.isEmpty()) {
             ChannelGroupServiceWrapper service = ChannelGroupServiceWrapper.instance(getContext());
             for (Video card : cards) {
-                if (!service.findChannelIdsForGroup(card.channelGroupId).isEmpty()) {
+                String[] channelIds = service.findChannelIdsForGroup(card.channelGroupId);
+                if (channelIds != null && channelIds.length > 0) {
                     sources.add(card);
                     if (sources.size() == TUBEFLOW_MIX_SOURCE_LIMIT) break;
                 }
