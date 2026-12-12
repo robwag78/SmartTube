@@ -1180,7 +1180,8 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     private Observable<List<MediaGroup>> withGuestHomeFallback(Observable<List<MediaGroup>> home) {
         return guestHomeRows(home)
                 .switchIfEmpty(Observable.defer(() -> guestHomeRows(getContentService().getTrendingObserve())))
-                .switchIfEmpty(Observable.defer(() -> guestHomeRows(getContentService().getSportsObserve())));
+                .switchIfEmpty(Observable.defer(() -> guestHomeRows(getContentService().getSportsObserve())
+                        .map(rows -> Collections.singletonList(rows.get(0)))));
     }
 
     private Observable<List<MediaGroup>> guestHomeRows(Observable<List<MediaGroup>> source) {
@@ -1188,12 +1189,27 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
                 .onErrorResumeNext((Throwable error) ->
                         Helpers.containsAny(error.getMessage(), "fromNullable result is null")
                                 ? Observable.empty() : Observable.error(error))
-                .filter(rows -> {
-                    for (MediaGroup row : rows) {
-                        if (!row.isEmpty()) return true;
-                    }
-                    return false;
-                });
+                .map(this::visibleMiruTubeHomeRows)
+                .filter(rows -> !rows.isEmpty());
+    }
+
+    private List<MediaGroup> visibleMiruTubeHomeRows(List<MediaGroup> rows) {
+        List<MediaGroup> visible = new ArrayList<>();
+        for (MediaGroup row : rows) {
+            String title = row.getTitle();
+            if (!row.isEmpty() && row.getType() != MediaGroup.TYPE_LIVE
+                    && !"Live".equalsIgnoreCase(title)
+                    && !TextUtils.equals(title, getContext().getString(R.string.badge_live))) {
+                visible.add(row);
+            }
+        }
+        for (int i = 0; i < visible.size(); i++) {
+            if (isRecommendedHomeShelf(visible.get(i), i)) {
+                if (i > 0) visible.add(0, visible.remove(i));
+                break;
+            }
+        }
+        return visible;
     }
 
     public void openTubeFlowNotices() {
@@ -1479,9 +1495,13 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
                         mediaGroups -> {
                             getView().showProgressBar(false);
 
-                            filterHomeIfNeeded(mediaGroups);
+                            List<MediaGroup> rows = new ArrayList<>(mediaGroups);
+                            filterHomeIfNeeded(rows);
+                            if (isTubeFlow() && section.getId() == MediaGroup.TYPE_HOME) {
+                                rows = visibleMiruTubeHomeRows(rows);
+                            }
 
-                            for (MediaGroup mediaGroup : mediaGroups) {
+                            for (MediaGroup mediaGroup : rows) {
                                 if (mediaGroup.isEmpty()) {
                                     Log.e(TAG, "loadRowsHeader: MediaGroup is empty. Group Name: " + mediaGroup.getTitle());
                                     continue;
